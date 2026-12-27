@@ -391,6 +391,35 @@ function equipoJugador(indice, cantidad) {
   return cantidad === 2 ? indice : indice % 2;
 }
 
+function enviarEstadoPartida(sala) {
+  sala.jugadores.forEach((jugador, indice) => {
+    io.to(jugador.id).emit("partidaActualizada", {
+      codigo: sala.codigo,
+      estado: sala.estado,
+      turno: sala.turno,
+      ronda: sala.ronda,
+      mano: sala.mano,
+      bazas: sala.bazas,
+      puntos: sala.puntos,
+      cartas: jugador.cartas || [],
+      cartasJugadas: sala.cartasJugadas || [],
+      esMiTurno: sala.turno === indice
+    });
+  });
+}
+
+function iniciarPartidaTruco(sala) {
+  if (sala.juego !== "truco") return;
+  if (sala.jugadores.length !== sala.jugadoresMaximos) return;
+
+  repartirCartas(sala);
+  enviarEstadoPartida(sala);
+
+  actualizarSala(sala);
+
+  console.log("Partida de truco iniciada:", sala.codigo);
+}
+
 // ======================================
 // CONEXIONES SOCKET.IO
 // ======================================
