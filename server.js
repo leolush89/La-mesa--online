@@ -1,4 +1,3 @@
-
 const express = require("express");
 const http = require("http");
 const { Server } = require("socket.io");
@@ -72,11 +71,15 @@ async function verificarAdministrador(req, res, next) {
 
     if (error) {
       console.error(error);
-      return res.status(500).json({ error: "No se pudo verificar el permiso." });
+      return res.status(500).json({
+        error: "No se pudo verificar el permiso."
+      });
     }
 
     if (!data) {
-      return res.status(403).json({ error: "No tiene autorización para acceder." });
+      return res.status(403).json({
+        error: "No tiene autorización para acceder."
+      });
     }
 
     next();
@@ -90,45 +93,55 @@ async function verificarAdministrador(req, res, next) {
 // DATOS PERSONALES
 // ======================================
 
-app.post("/api/registro/datos-personales", obtenerUsuario, async (req, res) => {
-  try {
-    const nombre = String(
-      req.body.nombre_completo || req.body.nombre || ""
-    ).trim();
+app.post(
+  "/api/registro/datos-personales",
+  obtenerUsuario,
+  async (req, res) => {
+    try {
+      const nombre = String(
+        req.body.nombre_completo || req.body.nombre || ""
+      ).trim();
 
-    const dni = String(req.body.dni || "").replace(/\D/g, "");
+      const dni = String(req.body.dni || "").replace(/\D/g, "");
 
-    if (nombre.length < 3) {
-      return res.status(400).json({ error: "Ingrese nombre y apellido." });
-    }
+      if (nombre.length < 3) {
+        return res.status(400).json({
+          error: "Ingrese nombre y apellido."
+        });
+      }
 
-    if (dni.length < 7 || dni.length > 8) {
-      return res.status(400).json({ error: "El DNI no es válido." });
-    }
+      if (dni.length < 7 || dni.length > 8) {
+        return res.status(400).json({
+          error: "El DNI no es válido."
+        });
+      }
 
-    const { error } = await supabaseAdmin
-      .from("datos_personales")
-      .upsert({
-        id: req.usuario.id,
-        nombre_completo: nombre,
-        dni
-      }, {
-        onConflict: "id"
-      });
+      const { error } = await supabaseAdmin
+        .from("datos_personales")
+        .upsert({
+          id: req.usuario.id,
+          nombre_completo: nombre,
+          dni
+        }, {
+          onConflict: "id"
+        });
 
-    if (error) {
+      if (error) {
+        console.error(error);
+        return res.status(400).json({
+          error: "No se pudieron guardar los datos personales."
+        });
+      }
+
+      return res.json({ correcto: true });
+    } catch (error) {
       console.error(error);
-      return res.status(400).json({
-        error: "No se pudieron guardar los datos personales."
+      return res.status(500).json({
+        error: "Error interno al guardar los datos."
       });
     }
-
-    return res.json({ correcto: true });
-  } catch (error) {
-    console.error(error);
-    return res.status(500).json({ error: "Error interno al guardar los datos." });
   }
-});
+);
 
 // ======================================
 // PANEL ADMINISTRATIVO
@@ -142,7 +155,9 @@ app.get(
     try {
       const { data, error } = await supabaseAdmin
         .from("datos_personales")
-        .select("id,nombre_completo,dni,creado_en,identidad_verificada,verificado_en,estado_verificacion")
+        .select(
+          "id,nombre_completo,dni,creado_en,identidad_verificada,verificado_en,estado_verificacion"
+        )
         .order("creado_en", { ascending: false });
 
       if (error) throw error;
@@ -167,7 +182,9 @@ app.post(
       const estado = String(req.body.estado || "");
 
       if (!id || !["aprobada", "rechazada"].includes(estado)) {
-        return res.status(400).json({ error: "Decisión no válida." });
+        return res.status(400).json({
+          error: "Decisión no válida."
+        });
       }
 
       const { data, error } = await supabaseAdmin
@@ -184,10 +201,15 @@ app.post(
       if (error) throw error;
 
       if (!data) {
-        return res.status(404).json({ error: "No se encontró el usuario." });
+        return res.status(404).json({
+          error: "No se encontró el usuario."
+        });
       }
 
-      return res.json({ correcto: true, usuario: data });
+      return res.json({
+        correcto: true,
+        usuario: data
+      });
     } catch (error) {
       console.error(error);
       return res.status(500).json({
@@ -205,9 +227,11 @@ const salas = new Map();
 
 function generarCodigo() {
   let codigo;
+
   do {
     codigo = crypto.randomBytes(4).toString("hex").toUpperCase();
   } while (salas.has(codigo));
+
   return codigo;
 }
 
@@ -235,7 +259,7 @@ function datosSala(sala) {
 function obtenerSalasPublicas() {
   return Array.from(salas.values())
     .filter(sala => sala.privacidad === "publica")
-    .map(sala => datosSala(sala));
+    .map(datosSala);
 }
 
 function actualizarSalasPublicas() {
@@ -248,7 +272,9 @@ function actualizarSala(sala) {
 
 function abandonarSala(socket) {
   for (const [codigo, sala] of salas.entries()) {
-    const indice = sala.jugadores.findIndex(j => j.id === socket.id);
+    const indice = sala.jugadores.findIndex(
+      jugador => jugador.id === socket.id
+    );
 
     if (indice === -1) continue;
 
@@ -261,28 +287,28 @@ function abandonarSala(socket) {
       if (sala.creador === socket.id) {
         sala.creador = sala.jugadores[0].id;
       }
+
+      if (sala.juego === "truco") {
+        sala.estado = "Esperando jugadores";
+      }
+
       actualizarSala(sala);
     }
-
-    actualizarSalasPublicas();
-    return true;
-  }
-
-  return false;
-}
-
-// ======================================
+    // ======================================
 // MOTOR DEL TRUCO ARGENTINO
 // ======================================
 
 function crearMazoTruco() {
-  const palos = ["espada", "basto", "oro", "copa"];
-  const valores = [1, 2, 3, 4, 5, 6, 7, 10, 11, 12];
   const mazo = [];
+  const palos = ["espada", "basto", "oro", "copa"];
 
   for (const palo of palos) {
-    for (const valor of valores) {
-      mazo.push({ valor, palo });
+    for (let valor = 1; valor <= 7; valor++) {
+      mazo.push({ palo, valor });
+    }
+
+    for (let valor = 10; valor <= 12; valor++) {
+      mazo.push({ palo, valor });
     }
   }
 
@@ -290,64 +316,39 @@ function crearMazoTruco() {
 }
 
 function fuerzaCarta(carta) {
-  const clave = `${carta.valor}-${carta.palo}`;
+  if (carta.valor === 1 && carta.palo === "espada") return 14;
+  if (carta.valor === 1 && carta.palo === "basto") return 13;
+  if (carta.valor === 7 && carta.palo === "espada") return 12;
+  if (carta.valor === 7 && carta.palo === "oro") return 11;
+  if (carta.valor === 3) return 10;
+  if (carta.valor === 2) return 9;
+  if (carta.valor === 1) return 8;
+  if (carta.valor === 12) return 7;
+  if (carta.valor === 11) return 6;
+  if (carta.valor === 10) return 5;
+  if (carta.valor === 7) return 4;
+  if (carta.valor === 6) return 3;
+  if (carta.valor === 5) return 2;
+  if (carta.valor === 4) return 1;
 
-  const orden = [
-    "1-espada",
-    "1-basto",
-    "7-espada",
-    "7-oro",
-    "3-espada",
-    "3-basto",
-    "3-oro",
-    "3-copa",
-    "2-espada",
-    "2-basto",
-    "2-oro",
-    "2-copa",
-    "1-oro",
-    "1-copa",
-    "12-espada",
-    "12-basto",
-    "12-oro",
-    "12-copa",
-    "11-espada",
-    "11-basto",
-    "11-oro",
-    "11-copa",
-    "10-espada",
-    "10-basto",
-    "10-oro",
-    "10-copa",
-    "7-basto",
-    "7-copa",
-    "6-espada",
-    "6-basto",
-    "6-oro",
-    "6-copa",
-    "5-espada",
-    "5-basto",
-    "5-oro",
-    "5-copa",
-    "4-espada",
-    "4-basto",
-    "4-oro",
-    "4-copa"
-  ];
-
-  return orden.indexOf(clave);
+  return 0;
 }
 
 function mezclarMazo(mazo) {
-  for (let i = mazo.length - 1; i > 0; i--) {
-    const j = crypto.randomInt(i + 1);
-    [mazo[i], mazo[j]] = [mazo[j], mazo[i]];
+  const cartas = [...mazo];
+
+  for (let i = cartas.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [cartas[i], cartas[j]] = [cartas[j], cartas[i]];
   }
 
-  return mazo;
+  return cartas;
 }
 
 function repartirCartas(sala) {
+  const cantidad = sala.jugadores.length;
+  const mano = Number.isInteger(sala.mano) ? sala.mano : 0;
+
   const mazo = mezclarMazo(crearMazoTruco());
 
   sala.jugadores.forEach((jugador, indice) => {
@@ -357,11 +358,15 @@ function repartirCartas(sala) {
 
   sala.cartasJugadas = [];
   sala.bazaActual = [];
-  sala.turno = 0;
+  sala.turno = mano % cantidad;
+  sala.mano = mano % cantidad;
   sala.ronda = 1;
   sala.bazas = [0, 0];
-  if (!sala.marcador) sala.marcador = [0, 0];
-  sala.mano = 0;
+
+  if (!Array.isArray(sala.marcador)) {
+    sala.marcador = [0, 0];
+  }
+
   sala.estado = "Jugando";
   sala.apuestaTruco = 1;
   sala.cantoPendiente = null;
@@ -371,31 +376,13 @@ function puntosEnvido(cartas) {
   const grupos = {};
 
   cartas.forEach(carta => {
-    if (!grupos[carta.palo]) grupos[carta.palo] = [];
-
-    const valor = carta.valor >= 10 ? 0 : carta.valor;
-    grupos[carta.palo].push(valor);
-  });
-
-  let mejor = 0;
-
-  for (const valores of Object.values(grupos)) {
-    valores.sort((a, b) => b - a);
-
-    if (valores.length >= 2) {
-      mejor = Math.max(mejor, 20 + valores[0] + valores[1]);
-    } else {
-      mejor = Math.max(mejor, valores[0] || 0);
+    if (!grupos[carta.palo]) {
+      grupos[carta.palo] = [];
     }
-  }
 
-  return mejor;
-}
-  const grupos = {};
-
-  cartas.forEach(carta => {
-    if (!grupos[carta.palo]) grupos[carta.palo] = [];
-    grupos[carta.palo].push(Math.min(carta.valor, 7));
+    grupos[carta.palo].push(
+      carta.valor >= 10 ? 0 : carta.valor
+    );
   });
 
   let mejor = 0;
@@ -403,166 +390,114 @@ function puntosEnvido(cartas) {
   for (const valores of Object.values(grupos)) {
     if (valores.length >= 2) {
       valores.sort((a, b) => b - a);
-      mejor = Math.max(mejor, 20 + valores[0] + valores[1]);
+      mejor = Math.max(
+        mejor,
+        20 + valores[0] + valores[1]
+      );
     } else {
-      mejor = Math.max(mejor, valores[0] || 0);
+      mejor = Math.max(mejor, valores[0]);
     }
   }
 
   return mejor;
 }
 
-function equipoJugador(indice, cantidad) {
-  return cantidad === 2 ? indice : indice % 2;
-}
-
 function resolverBazaTruco(sala) {
-  const jugadas = sala.bazaActual || [];
-
-  if (jugadas.length !== sala.jugadores.length) return null;
-
-  let mejorFuerza = -1;
-  let ganador = null;
-  let empate = false;
-
-  for (const jugada of jugadas) {
-    const fuerza = fuerzaCarta(jugada.carta);
-
-    if (fuerza > mejorFuerza) {
-      mejorFuerza = fuerza;
-      ganador = jugada;
-      empate = false;
-    } else if (fuerza === mejorFuerza) {
-      empate = true;
-    }
+  if (sala.bazaActual.length !== 2) {
+    return null;
   }
 
-  if (empate) return -1;
+  const primera = sala.bazaActual[0];
+  const segunda = sala.bazaActual[1];
 
-  return equipoJugador(ganador.indiceJugador, sala.jugadores.length);
+  const fuerzaPrimera = fuerzaCarta(primera.carta);
+  const fuerzaSegunda = fuerzaCarta(segunda.carta);
+
+  if (fuerzaPrimera > fuerzaSegunda) {
+    return primera.jugador;
+  }
+
+  if (fuerzaSegunda > fuerzaPrimera) {
+    return segunda.jugador;
+  }
+
+  return -1;
+}
+
+function resolverGanadorMano(sala) {
+  const [equipo0, equipo1] = sala.bazas;
+
+  if (equipo0 >= 2) return 0;
+  if (equipo1 >= 2) return 1;
+
+  if (sala.ronda >= 3) {
+    if (equipo0 > equipo1) return 0;
+    if (equipo1 > equipo0) return 1;
+    return sala.mano;
+  }
+
+  if (sala.ronda === 2) {
+    if (equipo0 > equipo1) return 0;
+    if (equipo1 > equipo0) return 1;
+
+    if (sala.bazas[0] === 1 && sala.bazas[1] === 0) return 0;
+    if (sala.bazas[1] === 1 && sala.bazas[0] === 0) return 1;
+  }
+
+  return null;
 }
 
 function enviarEstadoPartida(sala) {
+  if (!sala || sala.juego !== "truco") return;
+
   sala.jugadores.forEach((jugador, indice) => {
     io.to(jugador.id).emit("partidaActualizada", {
       codigo: sala.codigo,
       estado: sala.estado,
-      turno: sala.turno,
-      ronda: sala.ronda,
-      mano: sala.mano,
-      bazas: sala.bazas,
-      mano: sala.mano,
-ronda: sala.ronda,
-      puntos: sala.marcador || [0, 0],
-metaPuntos: sala.puntos,
-      cartas: jugador.cartas || [],
+      jugadores: sala.jugadores.map(j => ({
+        nickname: j.nickname
+      })),
+      misCartas: jugador.cartas || [],
       cartasJugadas: sala.cartasJugadas || [],
-      esMiTurno: sala.turno === indice
-    });
-  });
-}
-
-function iniciarPartidaTruco(sala) {
-  function jugarCartaTruco(sala, socket, indiceCarta) {
-  if (sala.estado !== "Jugando") return { error: "La mano terminó. Espere la siguiente." };
-
-  const indiceJugador = sala.jugadores.findIndex(j => j.id === socket.id);
-
-  if (indiceJugador === -1) return { error: "Usted no está en esta sala." };
-  if (indiceJugador !== sala.turno) return { error: "No es su turno." };
-
-  const jugador = sala.jugadores[indiceJugador];
-
-  if (!Number.isInteger(indiceCarta) || indiceCarta < 0 || indiceCarta >= jugador.cartas.length) {
-    return { error: "Carta inválida." };
-  }
-
-  const carta = jugador.cartas.splice(indiceCarta, 1)[0];
-
-  const jugada = {
-    jugador: jugador.nickname,
-    indiceJugador,
-    carta
-  };
-
-  sala.bazaActual.push(jugada);
-
-  sala.cartasJugadas.push({
-    jugador: jugador.nickname,
-    carta
-  });
-
-  jugador.cartasJugadas.push(carta);
-
-  if (sala.bazaActual.length === sala.jugadores.length) {
-  const ganador = resolverBazaTruco(sala);
-
-  if (ganador !== null && ganador !== -1) {
-  sala.bazas[ganador]++;
-  sala.turno = ganador;
-} else {
-  sala.turno = sala.mano;
-}
-
-sala.bazaActual = [];
-sala.ronda++;
-
-if (
-  sala.bazas[0] >= 2 ||
-  sala.bazas[1] >= 2 ||
-  sala.ronda > 3
-) {
-  let ganadorMano = null;
-
-  if (sala.bazas[0] > sala.bazas[1]) {
-    ganadorMano = 0;
-  } else if (sala.bazas[1] > sala.bazas[0]) {
-    ganadorMano = 1;
-  } else {
-    ganadorMano = sala.mano;
-  }
-
-  sala.marcador[ganadorMano] += sala.apuestaTruco;
-  sala.estado = "Esperando nueva mano";
-}
-} else {
-  sala.turno = (sala.turno + 1) % sala.jugadores.length;
-  }
-
-
-  enviarEstadoPartida(sala);
-function enviarEstadoPartida(sala) {
-  sala.jugadores.forEach((jugador, indice) => {
-    io.to(jugador.id).emit("partidaActualizada", {
-      codigo: sala.codigo,
-      estado: sala.estado,
       turno: sala.turno,
-      ronda: sala.ronda,
+      miIndice: indice,
       mano: sala.mano,
+      ronda: sala.ronda,
       bazas: sala.bazas,
       puntos: sala.marcador || [0, 0],
       metaPuntos: sala.puntos,
-      cartas: jugador.cartas || [],
-      cartasJugadas: sala.cartasJugadas || [],
-      esMiTurno: sala.turno === indice
+      apuestaTruco: sala.apuestaTruco || 1,
+      cantoPendiente: sala.cantoPendiente
     });
   });
 }
 
 function iniciarPartidaTruco(sala) {
-  if (sala.juego !== "truco") return;
-  if (sala.jugadores.length !== sala.jugadoresMaximos) return;
+  if (
+    !sala ||
+    sala.juego !== "truco" ||
+    sala.jugadores.length !== 2 ||
+    sala.estado === "Jugando"
+  ) {
+    return;
+  }
+
+  sala.mano = Number.isInteger(sala.mano) ? sala.mano : 0;
+  sala.marcador = Array.isArray(sala.marcador)
+    ? sala.marcador
+    : [0, 0];
 
   repartirCartas(sala);
   enviarEstadoPartida(sala);
-  actualizarSala(sala);
-
-  console.log("Partida de truco iniciada:", sala.codigo);
 }
 
 function jugarCartaTruco(sala, socket, indiceCarta) {
-  if (sala.estado !== "Jugando") {
-    return { error: "La mano terminó. Espere la siguiente." };
+  if (!sala || sala.estado !== "Jugando") {
+    return { error: "La partida no está en juego." };
+  }
+
+  if (sala.jugadores.length !== 2) {
+    return { error: "El Truco requiere dos jugadores." };
   }
 
   const indiceJugador = sala.jugadores.findIndex(
@@ -570,44 +505,39 @@ function jugarCartaTruco(sala, socket, indiceCarta) {
   );
 
   if (indiceJugador === -1) {
-    return { error: "Usted no está en esta sala." };
+    return { error: "Usted no pertenece a esta sala." };
   }
 
   if (indiceJugador !== sala.turno) {
     return { error: "No es su turno." };
   }
 
-  const jugador = sala.jugadores[indiceJugador];
-
   if (
     !Number.isInteger(indiceCarta) ||
     indiceCarta < 0 ||
-    indiceCarta >= jugador.cartas.length
+    indiceCarta >= sala.jugadores[indiceJugador].cartas.length
   ) {
-    return { error: "Carta inválida." };
+    return { error: "La carta seleccionada no es válida." };
   }
 
+  const jugador = sala.jugadores[indiceJugador];
   const carta = jugador.cartas.splice(indiceCarta, 1)[0];
 
   const jugada = {
-    jugador: jugador.nickname,
-    indiceJugador,
+    jugador: indiceJugador,
     carta
   };
 
   sala.bazaActual.push(jugada);
-
-  sala.cartasJugadas.push({
-    jugador: jugador.nickname,
-    carta
-  });
-
+  sala.cartasJugadas.push(jugada);
   jugador.cartasJugadas.push(carta);
 
-  if (sala.bazaActual.length === sala.jugadores.length) {
+  if (sala.bazaActual.length === 1) {
+    sala.turno = (indiceJugador + 1) % 2;
+  } else {
     const ganador = resolverBazaTruco(sala);
 
-    if (ganador !== null && ganador !== -1) {
+    if (ganador !== -1) {
       sala.bazas[ganador]++;
       sala.turno = ganador;
     } else {
@@ -617,133 +547,141 @@ function jugarCartaTruco(sala, socket, indiceCarta) {
     sala.bazaActual = [];
     sala.ronda++;
 
-    if (
-      sala.bazas[0] >= 2 ||
-      sala.bazas[1] >= 2 ||
-      sala.ronda > 3
-    ) {
-      let ganadorMano;
+    const ganadorMano = resolverGanadorMano(sala);
 
-      if (sala.bazas[0] > sala.bazas[1]) {
-        ganadorMano = 0;
-      } else if (sala.bazas[1] > sala.bazas[0]) {
-        ganadorMano = 1;
-      } else {
-        ganadorMano = sala.mano;
-      }
-
+    if (ganadorMano !== null) {
       sala.marcador[ganadorMano] += sala.apuestaTruco;
       sala.estado = "Esperando nueva mano";
     }
-  } else {
-    sala.turno = (sala.turno + 1) % sala.jugadores.length;
   }
 
   enviarEstadoPartida(sala);
   actualizarSala(sala);
 
-  return { ok: true };
+  return { correcto: true };
 }
 
+    actualizarSalasPublicas();
+    return true;
+  }
+
+  return false;
+}
 // ======================================
 // CONEXIONES SOCKET.IO
 // ======================================
 
 io.on("connection", socket => {
-  socket.on("jugarCarta", (datos, responder) => {
-  const sala = salas.get(datos?.codigo);
-
-  if (!sala) {
-    if (typeof responder === "function") responder({ error: "La sala no existe." });
-    return;
-  }
-
-  const resultado = jugarCartaTruco(sala, socket, datos?.indiceCarta);
-
-  if (typeof responder === "function") responder(resultado);
-});
-  socket.on("nuevaMano", (datos, responder) => {
-  const sala = salas.get(datos?.codigo);
-
-  if (!sala) {
-    if (typeof responder === "function") responder({ error: "La sala no existe." });
-    return;
-  }
-
-  if (sala.estado !== "Esperando nueva mano") {
-  if (typeof responder === "function") {
-    responder({ error: "La mano ya fue iniciada o todavía no terminó." });
-  }
-  return;
-}
-
-sala.estado = "Iniciando nueva mano";
-    if (typeof responder === "function") responder({ error: "La mano todavía no terminó." });
-    return;
-  }
-
-  const indiceJugador = sala.jugadores.findIndex(j => j.id === socket.id);
-
-  if (indiceJugador === -1) {
-    if (typeof responder === "function") responder({ error: "Usted no está en esta sala." });
-    return;
-  }
-
-  if (sala.marcador.some(p => p >= sala.puntos)) {
-  sala.estado = "Finalizada";
-  actualizarSala(sala);
-  enviarEstadoPartida(sala);
-  if (typeof responder === "function") responder({ ok: true, finalizada: true });
-  return;
-  }
-    sala.estado = "Finalizada";
-    actualizarSala(sala);
-    enviarEstadoPartida(sala);
-
-    if (typeof responder === "function") responder({ ok: true, finalizada: true });
-    return;
-  }
-
-  sala.mano = (sala.mano + 1) % sala.jugadores.length;
-  repartirCartas(sala);
-  enviarEstadoPartida(sala);
-  actualizarSala(sala);
-
-  if (typeof responder === "function") responder({ ok: true });
-});
   console.log("Jugador conectado:", socket.id);
 
-  // SALAS PÚBLICAS: admite evento y callback
-  socket.on("salasPublicas", respuesta => {
-    const salasPublicas = obtenerSalasPublicas();
+  // JUGAR CARTA
+  socket.on("jugarCarta", (datos, respuesta) => {
+    try {
+      const sala = salas.get(
+        String(datos?.codigo || "").trim().toUpperCase()
+      );
 
-    if (typeof respuesta === "function") {
-      respuesta({ salas: salasPublicas });
-    } else {
-      socket.emit("salasPublicasActualizadas", salasPublicas);
+      if (!sala) {
+        return respuesta?.({ error: "La sala no existe." });
+      }
+
+      const resultado = jugarCartaTruco(
+        sala,
+        socket,
+        Number(datos.indice)
+      );
+
+      if (typeof respuesta === "function") {
+        respuesta(resultado);
+      }
+    } catch (error) {
+      console.error("Error al jugar carta:", error);
+      respuesta?.({ error: "No se pudo jugar la carta." });
     }
+  });
+
+  // NUEVA MANO
+  socket.on("nuevaMano", (datos, respuesta) => {
+    try {
+      const codigo = String(
+        datos?.codigo || ""
+      ).trim().toUpperCase();
+
+      const sala = salas.get(codigo);
+
+      if (!sala) {
+        return respuesta?.({ error: "La sala no existe." });
+      }
+
+      if (!sala.jugadores.some(j => j.id === socket.id)) {
+        return respuesta?.({ error: "Usted no pertenece a esta sala." });
+      }
+
+      if (sala.estado !== "Esperando nueva mano") {
+        return respuesta?.({
+          error: "La mano todavía no terminó."
+        });
+      }
+
+      if (sala.marcador.some(p => p >= sala.puntos)) {
+        sala.estado = "Finalizada";
+        enviarEstadoPartida(sala);
+        actualizarSala(sala);
+        return respuesta?.({
+          correcto: true,
+          finalizada: true
+        });
+      }
+
+      sala.estado = "Iniciando nueva mano";
+      sala.mano = (sala.mano + 1) % 2;
+
+      repartirCartas(sala);
+      enviarEstadoPartida(sala);
+      actualizarSala(sala);
+
+      return respuesta?.({ correcto: true });
+    } catch (error) {
+      console.error("Error iniciando nueva mano:", error);
+      return respuesta?.({
+        error: "No se pudo iniciar la nueva mano."
+      });
+    }
+  });
+
+  // SALAS PÚBLICAS
+  socket.on("solicitarSalasPublicas", () => {
+    socket.emit(
+      "salasPublicasActualizadas",
+      obtenerSalasPublicas()
+    );
   });
 
   // CREAR SALA
   socket.on("crearSala", (datos, respuesta) => {
     try {
-      if (!datos || !datos.nickname) {
-        return respuesta?.({ error: "Debe iniciar sesión para crear una sala." });
-      }
+      const nickname = String(
+        datos?.nickname || ""
+      ).trim().slice(0, 20);
 
-      const juego = String(datos.juego || "").toLowerCase();
+      const juego = String(
+        datos?.juego || datos?.tipoJuego || ""
+      ).toLowerCase();
+
       const privacidad = String(
-        datos.privacidad || datos.tipo || ""
+        datos?.privacidad || "publica"
       ).toLowerCase();
 
       const jugadoresMaximos = Number(
-        datos.jugadoresMaximos || datos.jugadores || 2
+        datos?.jugadoresMaximos || datos?.cantidadJugadores || 2
       );
 
-      const puntos = Number(datos.puntos);
+      const puntos = Number(datos?.puntos || 15);
 
-      if (![2, 4].includes(jugadoresMaximos)) {
-        return respuesta?.({ error: "Cantidad de jugadores no válida." });
+      if (!nickname) {
+        return respuesta?.({
+          error: "Ingrese un nombre de jugador."
+        });
       }
 
       if (!["truco", "chinchon"].includes(juego)) {
@@ -751,11 +689,22 @@ sala.estado = "Iniciando nueva mano";
       }
 
       if (!["publica", "privada"].includes(privacidad)) {
-        return respuesta?.({ error: "Tipo de sala no válido." });
+        return respuesta?.({ error: "Privacidad no válida." });
+      }
+
+      if (
+        ![2, 4].includes(jugadoresMaximos) ||
+        (juego === "truco" && jugadoresMaximos !== 2)
+      ) {
+        return respuesta?.({
+          error: "Cantidad de jugadores no válida."
+        });
       }
 
       if (![15, 30].includes(puntos)) {
-        return respuesta?.({ error: "Puntuación no válida." });
+        return respuesta?.({
+          error: "La partida debe ser a 15 o 30 puntos."
+        });
       }
 
       abandonarSala(socket);
@@ -769,15 +718,19 @@ sala.estado = "Iniciando nueva mano";
         privacidad,
         jugadoresMaximos,
         puntos,
-        flor: datos.flor === true || datos.flor === "si" ? "con" : "sin",
+        flor: datos.flor === true || datos.flor === "si"
+          ? "con"
+          : "sin",
         modalidad: datos.modalidad || "normal",
         entrada: 0,
         torneo: Boolean(datos.torneo),
         estado: "Esperando jugadores",
         jugadores: [{
           id: socket.id,
-          nickname: String(datos.nickname).slice(0, 20)
-        }]
+          nickname
+        }],
+        marcador: [0, 0],
+        mano: 0
       };
 
       salas.set(codigo, sala);
@@ -791,24 +744,35 @@ sala.estado = "Iniciando nueva mano";
       });
     } catch (error) {
       console.error("Error creando sala:", error);
-      return respuesta?.({ error: "No se pudo crear la sala." });
+      return respuesta?.({
+        error: "No se pudo crear la sala."
+      });
     }
   });
 
   // UNIRSE A SALA
   socket.on("unirseSala", (datos, respuesta) => {
     try {
-      const codigo = String(datos?.codigo || "").trim().toUpperCase();
-      const nickname = String(datos?.nickname || "").trim().slice(0, 20);
+      const codigo = String(
+        datos?.codigo || ""
+      ).trim().toUpperCase();
+
+      const nickname = String(
+        datos?.nickname || ""
+      ).trim().slice(0, 20);
 
       if (!codigo || !nickname) {
-        return respuesta?.({ error: "Complete los datos para ingresar." });
+        return respuesta?.({
+          error: "Complete los datos para ingresar."
+        });
       }
 
       const sala = salas.get(codigo);
 
       if (!sala) {
-        return respuesta?.({ error: "La sala no existe o ya fue cerrada." });
+        return respuesta?.({
+          error: "La sala no existe o ya fue cerrada."
+        });
       }
 
       if (sala.jugadores.some(j => j.id === socket.id)) {
@@ -821,13 +785,19 @@ sala.estado = "Iniciando nueva mano";
 
       abandonarSala(socket);
 
-      sala.jugadores.push({ id: socket.id, nickname });
-socket.join(codigo);
+      sala.jugadores.push({
+        id: socket.id,
+        nickname
+      });
 
-iniciarPartidaTruco(sala);
+      socket.join(codigo);
 
-actualizarSala(sala);
-actualizarSalasPublicas();
+      if (sala.juego === "truco") {
+        iniciarPartidaTruco(sala);
+      }
+
+      actualizarSala(sala);
+      actualizarSalasPublicas();
 
       return respuesta?.({
         correcto: true,
@@ -835,11 +805,13 @@ actualizarSalasPublicas();
       });
     } catch (error) {
       console.error("Error ingresando a sala:", error);
-      return respuesta?.({ error: "No se pudo ingresar a la sala." });
+      return respuesta?.({
+        error: "No se pudo ingresar a la sala."
+      });
     }
   });
 
-  // SALIR DE SALA: admite el objeto que envía el HTML
+  // SALIR DE SALA
   socket.on("salirSala", (datos, respuesta) => {
     const codigo = typeof datos === "string"
       ? datos
@@ -851,11 +823,14 @@ actualizarSalasPublicas();
       respuesta({
         correcto: true,
         codigo,
-        mensaje: salio ? "Salió de la sala." : "Ya no estaba en la sala."
+        mensaje: salio
+          ? "Salió de la sala."
+          : "Ya no estaba en la sala."
       });
     }
   });
 
+  // DESCONECTAR
   socket.on("disconnect", () => {
     abandonarSala(socket);
     console.log("Jugador desconectado:", socket.id);
@@ -863,7 +838,7 @@ actualizarSalasPublicas();
 });
 
 // ======================================
-// INICIO
+// INICIO DEL SERVIDOR
 // ======================================
 
 const PORT = process.env.PORT || 3000;
