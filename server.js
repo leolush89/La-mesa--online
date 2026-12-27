@@ -498,6 +498,7 @@ function iniciarPartidaTruco(sala) {
   if (ganador !== null && ganador !== -1) {
     sala.bazas[ganador]++;
     sala.turno = ganador;
+    sala.mano = ganador;
   } else {
     sala.turno = sala.mano;
   }
