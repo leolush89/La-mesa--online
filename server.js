@@ -493,17 +493,21 @@ function iniciarPartidaTruco(sala) {
   jugador.cartasJugadas.push(carta);
 
   if (sala.bazaActual.length === sala.jugadores.length) {
-    const ganador = resolverBazaTruco(sala);
+  const ganador = resolverBazaTruco(sala);
 
-    if (ganador !== null && ganador !== -1) {
-      sala.bazas[ganador]++;
-    }
-
-    sala.bazaActual = [];
-    sala.ronda++;
+  if (ganador !== null && ganador !== -1) {
+    sala.bazas[ganador]++;
+    sala.turno = ganador;
+  } else {
+    sala.turno = sala.mano;
   }
 
+  sala.bazaActual = [];
+  sala.ronda++;
+} else {
   sala.turno = (sala.turno + 1) % sala.jugadores.length;
+  }
+
 
   enviarEstadoPartida(sala);
 
