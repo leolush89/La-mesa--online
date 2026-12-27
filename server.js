@@ -562,6 +562,42 @@ io.on("connection", socket => {
 
   if (typeof responder === "function") responder(resultado);
 });
+  socket.on("nuevaMano", (datos, responder) => {
+  const sala = salas.get(datos?.codigo);
+
+  if (!sala) {
+    if (typeof responder === "function") responder({ error: "La sala no existe." });
+    return;
+  }
+
+  if (sala.estado !== "Esperando nueva mano") {
+    if (typeof responder === "function") responder({ error: "La mano todavía no terminó." });
+    return;
+  }
+
+  const indiceJugador = sala.jugadores.findIndex(j => j.id === socket.id);
+
+  if (indiceJugador === -1) {
+    if (typeof responder === "function") responder({ error: "Usted no está en esta sala." });
+    return;
+  }
+
+  if (sala.marcador.some(p => p >= sala.puntos)) {
+    sala.estado = "Finalizada";
+    actualizarSala(sala);
+    enviarEstadoPartida(sala);
+
+    if (typeof responder === "function") responder({ ok: true, finalizada: true });
+    return;
+  }
+
+  sala.mano = (sala.mano + 1) % sala.jugadores.length;
+  repartirCartas(sala);
+  enviarEstadoPartida(sala);
+  actualizarSala(sala);
+
+  if (typeof responder === "function") responder({ ok: true });
+});
   console.log("Jugador conectado:", socket.id);
 
   // SALAS PÚBLICAS: admite evento y callback
