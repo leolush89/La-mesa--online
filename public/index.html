@@ -1285,7 +1285,15 @@ socket.on("partidaActualizada", datos => {
 );
       });
     });
-
+$("btnNuevaMano").addEventListener("click", () => {
+  socket.emit("nuevaMano", {
+    codigo: salaActual.codigo
+  }, respuesta => {
+    if (respuesta?.error) {
+      $("mensajeJuego").textContent = respuesta.error;
+    }
+  });
+});
     $("misCartas").appendChild(boton);
   });
 
