@@ -477,13 +477,31 @@ function iniciarPartidaTruco(sala) {
 
   const carta = jugador.cartas.splice(indiceCarta, 1)[0];
 
+  const jugada = {
+    jugador: jugador.nickname,
+    indiceJugador,
+    carta
+  };
+
+  sala.bazaActual.push(jugada);
+
   sala.cartasJugadas.push({
-  jugador: jugador.nickname,
-  indiceJugador,
-  carta
-});
+    jugador: jugador.nickname,
+    carta
+  });
 
   jugador.cartasJugadas.push(carta);
+
+  if (sala.bazaActual.length === sala.jugadores.length) {
+    const ganador = resolverBazaTruco(sala);
+
+    if (ganador !== null && ganador !== -1) {
+      sala.bazas[ganador]++;
+    }
+
+    sala.bazaActual = [];
+    sala.ronda++;
+  }
 
   sala.turno = (sala.turno + 1) % sala.jugadores.length;
 
