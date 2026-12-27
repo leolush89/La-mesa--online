@@ -412,8 +412,11 @@ function puntosEnvido(cartas) {
 }
 
 function equipoJugador(indice, cantidad) {
-  function resolverBazaTruco(sala) {
-  const jugadas = sala.cartasJugadas.slice(-sala.jugadores.length);
+  return cantidad === 2 ? indice : indice % 2;
+}
+
+function resolverBazaTruco(sala) {
+  const jugadas = sala.bazaActual || [];
 
   if (jugadas.length !== sala.jugadores.length) return null;
 
@@ -433,11 +436,9 @@ function equipoJugador(indice, cantidad) {
     }
   }
 
-  if (empate) return null;
+  if (empate) return -1;
 
   return equipoJugador(ganador.indiceJugador, sala.jugadores.length);
-  }
-  return cantidad === 2 ? indice : indice % 2;
 }
 
 function enviarEstadoPartida(sala) {
