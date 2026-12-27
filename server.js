@@ -434,6 +434,35 @@ metaPuntos: sala.puntos,
 }
 
 function iniciarPartidaTruco(sala) {
+  function jugarCartaTruco(sala, socket, indiceCarta) {
+  if (sala.estado !== "Jugando") return { error: "La partida no está activa." };
+
+  const indiceJugador = sala.jugadores.findIndex(j => j.id === socket.id);
+
+  if (indiceJugador === -1) return { error: "Usted no está en esta sala." };
+  if (indiceJugador !== sala.turno) return { error: "No es su turno." };
+
+  const jugador = sala.jugadores[indiceJugador];
+
+  if (!Number.isInteger(indiceCarta) || indiceCarta < 0 || indiceCarta >= jugador.cartas.length) {
+    return { error: "Carta inválida." };
+  }
+
+  const carta = jugador.cartas.splice(indiceCarta, 1)[0];
+
+  sala.cartasJugadas.push({
+    jugador: jugador.nickname,
+    carta
+  });
+
+  jugador.cartasJugadas.push(carta);
+
+  sala.turno = (sala.turno + 1) % sala.jugadores.length;
+
+  enviarEstadoPartida(sala);
+
+  return { ok: true };
+  }
   if (sala.juego !== "truco") return;
   if (sala.jugadores.length !== sala.jugadoresMaximos) return;
 
