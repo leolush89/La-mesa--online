@@ -326,6 +326,44 @@ document.getElementById('lm-logout').onclick = async () => {
  document.getElementById('lm-nickname').style.display = 'block';
 };
  document.body.prepend(document.getElementById('acceso-lamesa'));
+ async function actualizarAccesoFinal() {
+  const { data: { session } } = await supabase.auth.getSession();
+
+  const nickname = document.getElementById('lm-nickname');
+  const registro = document.getElementById('lm-register');
+  const ingreso = document.getElementById('lm-login');
+  const salida = document.getElementById('lm-logout');
+  const mensaje = document.getElementById('lm-message');
+
+  if (session) {
+    nickname.style.display = 'none';
+    registro.style.display = 'none';
+    ingreso.style.display = 'none';
+    salida.style.display = 'block';
+
+    const { data: perfil } = await supabase
+      .from('perfiles')
+      .select('nickname')
+      .eq('id', session.user.id)
+      .single();
+
+    mensaje.textContent = perfil
+      ? 'Bienvenido a LA MESA, ' + perfil.nickname
+      : 'Bienvenido a LA MESA';
+  } else {
+    nickname.style.display = 'block';
+    registro.style.display = 'block';
+    ingreso.style.display = 'block';
+    salida.style.display = 'none';
+    mensaje.textContent = 'Bienvenido a LA MESA';
+  }
+}
+
+await actualizarAccesoFinal();
+
+supabase.auth.onAuthStateChange(() => {
+  setTimeout(actualizarAccesoFinal, 0);
+});
 </script>
 
 </body>
