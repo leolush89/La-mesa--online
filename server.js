@@ -498,14 +498,33 @@ function iniciarPartidaTruco(sala) {
   const ganador = resolverBazaTruco(sala);
 
   if (ganador !== null && ganador !== -1) {
-    sala.bazas[ganador]++;
-    sala.turno = ganador;
+  sala.bazas[ganador]++;
+  sala.turno = ganador;
+} else {
+  sala.turno = sala.mano;
+}
+
+sala.bazaActual = [];
+sala.ronda++;
+
+if (
+  sala.bazas[0] >= 2 ||
+  sala.bazas[1] >= 2 ||
+  sala.ronda > 3
+) {
+  let ganadorMano = null;
+
+  if (sala.bazas[0] > sala.bazas[1]) {
+    ganadorMano = 0;
+  } else if (sala.bazas[1] > sala.bazas[0]) {
+    ganadorMano = 1;
   } else {
-    sala.turno = sala.mano;
+    ganadorMano = sala.mano;
   }
 
-  sala.bazaActual = [];
-  sala.ronda++;
+  sala.marcador[ganadorMano] += sala.apuestaTruco;
+  sala.estado = "Esperando nueva mano";
+}
 } else {
   sala.turno = (sala.turno + 1) % sala.jugadores.length;
   }
