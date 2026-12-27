@@ -399,21 +399,67 @@
         </div>
       </section>
 
-      <section id="pantallaSala" class="panel oculto">
-        <div class="fila">
-          <h2>Sala de juego</h2>
-          <span id="estadoSala" style="color:var(--suave)">Esperando jugadores</span>
-        </div>
-        <div class="separador"></div>
-        <p>Código: <strong id="codigoSalaActual">-</strong></p>
-        <p>Juego: <strong id="juegoSalaActual">-</strong></p>
-        <p>Jugadores:</p>
-        <div id="jugadoresSala"></div>
-        <div class="botones">
-          <button id="btnSalirSala" type="button" class="boton-peligro">SALIR DE LA SALA</button>
-        </div>
-        <div id="mensajeSala" class="mensaje"></div>
-      </section>
+      
+<section id="pantallaSala" class="panel oculto">
+  <div class="fila">
+    <h2>Mesa de Truco</h2>
+    <span id="estadoSala" style="color:var(--suave)">Esperando jugadores</span>
+  </div>
+
+  <div class="separador"></div>
+
+  <p>Código: <strong id="codigoSalaActual">-</strong></p>
+  <p>Juego: <strong id="juegoSalaActual">Truco</strong></p>
+
+  <h3>Jugadores</h3>
+  <div id="jugadoresSala"></div>
+
+  <div class="separador"></div>
+
+  <h3>Marcador</h3>
+  <div class="fila">
+    <strong>Nosotros: <span id="puntosEquipo1">0</span></strong>
+    <strong>Rivales: <span id="puntosEquipo2">0</span></strong>
+  </div>
+
+  <div class="separador"></div>
+
+  <h3>Cartas jugadas</h3>
+  <div id="cartasJugadas" class="fila"></div>
+
+  <p id="turnoTruco">Esperando que comience la partida...</p>
+
+  <h3>Sus cartas</h3>
+  <div id="misCartas" class="fila"></div>
+
+  <div class="separador"></div>
+
+  <h3>Envido y Truco</h3>
+  <div class="botones">
+    <button id="btnEnvido" type="button">ENVIDO</button>
+    <button id="btnRealEnvido" type="button">REAL ENVIDO</button>
+    <button id="btnFaltaEnvido" type="button">FALTA ENVIDO</button>
+    <button id="btnTruco" type="button">TRUCO</button>
+    <button id="btnRetruco" type="button">RETRUCO</button>
+    <button id="btnValeCuatro" type="button">VALE CUATRO</button>
+  </div>
+
+  <div class="botones">
+    <button id="btnAceptarCanto" type="button">QUIERO</button>
+    <button id="btnRechazarCanto" type="button" class="boton-peligro">NO QUIERO</button>
+  </div>
+
+  <div id="mensajeJuego" class="mensaje"></div>
+
+  <div class="botones">
+    <button id="btnSalirSala" type="button" class="boton-peligro">
+      SALIR DE LA SALA
+    </button>
+  </div>
+
+  <div id="mensajeSala" class="mensaje"></div>
+</section>
+      
 
       <section id="seccionAdmin" class="panel oculto">
         <h2>Administración</h2>
