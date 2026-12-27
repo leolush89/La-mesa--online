@@ -412,6 +412,31 @@ function puntosEnvido(cartas) {
 }
 
 function equipoJugador(indice, cantidad) {
+  function resolverBazaTruco(sala) {
+  const jugadas = sala.cartasJugadas.slice(-sala.jugadores.length);
+
+  if (jugadas.length !== sala.jugadores.length) return null;
+
+  let mejorFuerza = -1;
+  let ganador = null;
+  let empate = false;
+
+  for (const jugada of jugadas) {
+    const fuerza = fuerzaCarta(jugada.carta);
+
+    if (fuerza > mejorFuerza) {
+      mejorFuerza = fuerza;
+      ganador = jugada;
+      empate = false;
+    } else if (fuerza === mejorFuerza) {
+      empate = true;
+    }
+  }
+
+  if (empate) return null;
+
+  return equipoJugador(ganador.indiceJugador, sala.jugadores.length);
+  }
   return cantidad === 2 ? indice : indice % 2;
 }
 
