@@ -536,10 +536,12 @@ io.on("connection", socket => {
       abandonarSala(socket);
 
       sala.jugadores.push({ id: socket.id, nickname });
-      socket.join(codigo);
+socket.join(codigo);
 
-      actualizarSala(sala);
-      actualizarSalasPublicas();
+iniciarPartidaTruco(sala);
+
+actualizarSala(sala);
+actualizarSalasPublicas();
 
       return respuesta?.({
         correcto: true,
