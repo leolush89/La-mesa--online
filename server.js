@@ -424,7 +424,8 @@ function enviarEstadoPartida(sala) {
       ronda: sala.ronda,
       mano: sala.mano,
       bazas: sala.bazas,
-      puntos: sala.puntos,
+      puntos: sala.marcador || [0, 0],
+metaPuntos: sala.puntos,
       cartas: jugador.cartas || [],
       cartasJugadas: sala.cartasJugadas || [],
       esMiTurno: sala.turno === indice
