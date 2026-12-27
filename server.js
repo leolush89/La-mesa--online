@@ -425,26 +425,33 @@ function resolverBazaTruco(sala) {
 }
 
 function resolverGanadorMano(sala) {
-  const [equipo0, equipo1] = sala.bazas;
+  const resultados = sala.resultadosBazas || [];
 
-  if (equipo0 >= 2) return 0;
-  if (equipo1 >= 2) return 1;
+  if (resultados.length < 2) return null;
 
-  if (sala.ronda >= 3) {
-    if (equipo0 > equipo1) return 0;
-    if (equipo1 > equipo0) return 1;
+  const [primera, segunda] = resultados;
+
+  if (primera === segunda && primera !== -1) {
+    return primera;
+  }
+
+  if (primera === -1 && segunda === -1) {
     return sala.mano;
   }
 
-  if (sala.ronda === 2) {
-    if (equipo0 > equipo1) return 0;
-    if (equipo1 > equipo0) return 1;
-
-    if (sala.bazas[0] === 1 && sala.bazas[1] === 0) return 0;
-    if (sala.bazas[1] === 1 && sala.bazas[0] === 0) return 1;
+  if (primera !== -1 && segunda === -1) {
+    return primera;
   }
 
-  return null;
+  if (primera === -1 && segunda !== -1) {
+    return segunda;
+  }
+
+  if (resultados.length < 3) return null;
+
+  return resultados[2] === -1
+    ? sala.mano
+    : resultados[2];
 }
 
 function enviarEstadoPartida(sala) {
