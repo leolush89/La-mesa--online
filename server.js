@@ -464,7 +464,7 @@ metaPuntos: sala.puntos,
 
 function iniciarPartidaTruco(sala) {
   function jugarCartaTruco(sala, socket, indiceCarta) {
-  if (sala.estado !== "Jugando") return { error: "La partida no está activa." };
+  if (sala.estado !== "Jugando") return { error: "La mano terminó. Espere la siguiente." };
 
   const indiceJugador = sala.jugadores.findIndex(j => j.id === socket.id);
 
