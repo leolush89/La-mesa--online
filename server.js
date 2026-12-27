@@ -571,6 +571,13 @@ io.on("connection", socket => {
   }
 
   if (sala.estado !== "Esperando nueva mano") {
+  if (typeof responder === "function") {
+    responder({ error: "La mano ya fue iniciada o todavía no terminó." });
+  }
+  return;
+}
+
+sala.estado = "Iniciando nueva mano";
     if (typeof responder === "function") responder({ error: "La mano todavía no terminó." });
     return;
   }
