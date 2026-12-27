@@ -451,9 +451,10 @@ function iniciarPartidaTruco(sala) {
   const carta = jugador.cartas.splice(indiceCarta, 1)[0];
 
   sala.cartasJugadas.push({
-    jugador: jugador.nickname,
-    carta
-  });
+  jugador: jugador.nickname,
+  indiceJugador,
+  carta
+});
 
   jugador.cartasJugadas.push(carta);
 
