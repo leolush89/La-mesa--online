@@ -487,30 +487,34 @@ $('formRegistro').addEventListener('submit', async evento => {
 
   mensaje('mensajeRegistro', 'Creando cuenta...');
 
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: {
-      data: { nickname }
+const { data, error } = await supabase.auth.signUp({
+  email,
+  password,
+  options: {
+    data: {
+      nickname,
+      nombre_completo: nombre,
+      dni: dni
     }
-  });
-
-  if (error) {
-    return mensaje('mensajeRegistro', error.message, true);
   }
+});
 
-  if (data.user && !data.session) {
-    mensaje(
-      'mensajeRegistro',
-      'Cuenta creada. Revise su correo para confirmar el registro. El DNI y el nombre todavía no se guardan en esta versión.'
-    );
-    $('formRegistro').reset();
-    return;
-  }
+if (error) {
+  return mensaje('mensajeRegistro', error.message, true);
+}
 
-  if (data.user) {
-    await entrarAplicacion(data.user);
-  }
+if (data.user && !data.session) {
+  mensaje(
+    'mensajeRegistro',
+    'Cuenta creada correctamente. Revise su correo para confirmar el registro.'
+  );
+  $('formRegistro').reset();
+  return;
+}
+
+if (data.user) {
+  await entrarAplicacion(data.user);
+}
 });
 
 // INICIAR SESIÓN
