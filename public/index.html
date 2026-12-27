@@ -1279,6 +1279,10 @@ socket.on("partidaActualizada", datos => {
         if (respuesta?.error) {
           $("mensajeJuego").textContent = respuesta.error;
         }
+        $("btnNuevaMano").classList.toggle(
+  "oculto",
+  datos.estado !== "Esperando nueva mano"
+);
       });
     });
 
