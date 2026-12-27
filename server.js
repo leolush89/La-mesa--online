@@ -359,7 +359,8 @@ function repartirCartas(sala) {
   sala.turno = 0;
   sala.ronda = 1;
   sala.bazas = [0, 0];
-  sala.mano = 0;
+sala.marcador = [0, 0];
+sala.mano = 0;
   sala.estado = "Jugando";
   sala.apuestaTruco = 1;
   sala.cantoPendiente = null;
