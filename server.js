@@ -590,6 +590,12 @@ sala.estado = "Iniciando nueva mano";
   }
 
   if (sala.marcador.some(p => p >= sala.puntos)) {
+  sala.estado = "Finalizada";
+  actualizarSala(sala);
+  enviarEstadoPartida(sala);
+  if (typeof responder === "function") responder({ ok: true, finalizada: true });
+  return;
+  }
     sala.estado = "Finalizada";
     actualizarSala(sala);
     enviarEstadoPartida(sala);
