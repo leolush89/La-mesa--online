@@ -370,6 +370,29 @@ function puntosEnvido(cartas) {
 
   cartas.forEach(carta => {
     if (!grupos[carta.palo]) grupos[carta.palo] = [];
+
+    const valor = carta.valor >= 10 ? 0 : carta.valor;
+    grupos[carta.palo].push(valor);
+  });
+
+  let mejor = 0;
+
+  for (const valores of Object.values(grupos)) {
+    valores.sort((a, b) => b - a);
+
+    if (valores.length >= 2) {
+      mejor = Math.max(mejor, 20 + valores[0] + valores[1]);
+    } else {
+      mejor = Math.max(mejor, valores[0] || 0);
+    }
+  }
+
+  return mejor;
+}
+  const grupos = {};
+
+  cartas.forEach(carta => {
+    if (!grupos[carta.palo]) grupos[carta.palo] = [];
     grupos[carta.palo].push(Math.min(carta.valor, 7));
   });
 
