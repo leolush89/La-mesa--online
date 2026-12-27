@@ -1252,7 +1252,46 @@
     }
 
     $("btnActualizarVerificaciones").addEventListener("click", cargarVerificaciones);
+// ACTUALIZACIÓN DE PARTIDA DE TRUCO
+socket.on("partidaActualizada", datos => {
+  if (!datos) return;
 
+  $("puntosEquipo1").textContent = datos.puntos?.[0] ?? 0;
+  $("puntosEquipo2").textContent = datos.puntos?.[1] ?? 0;
+
+  $("turnoTruco").textContent = datos.esMiTurno
+    ? `Su turno. Bazas: ${datos.bazas?.[0] ?? 0} a ${datos.bazas?.[1] ?? 0}`
+    : `Turno del rival. Bazas: ${datos.bazas?.[0] ?? 0} a ${datos.bazas?.[1] ?? 0}`;
+
+  $("misCartas").innerHTML = "";
+
+  (datos.cartas || []).forEach((carta, indice) => {
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.textContent = `${carta.valor} de ${carta.palo}`;
+
+    boton.addEventListener("click", () => {
+      socket.emit("jugarCarta", {
+        codigo: datos.codigo,
+        indiceCarta: indice
+      }, respuesta => {
+        if (respuesta?.error) {
+          $("mensajeJuego").textContent = respuesta.error;
+        }
+      });
+    });
+
+    $("misCartas").appendChild(boton);
+  });
+
+  $("cartasJugadas").innerHTML = "";
+
+  (datos.cartasJugadas || []).forEach(jugada => {
+    const carta = document.createElement("span");
+    carta.textContent = `${jugada.jugador}: ${jugada.carta.valor} de ${jugada.carta.palo}`;
+    $("cartasJugadas").appendChild(carta);
+  });
+});
     // CONEXIÓN
     socket.on("connect", () => {
       console.log("Conectado al servidor LA MESA.");
