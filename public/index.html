@@ -275,6 +275,7 @@ document.getElementById('lm-logout').onclick = async () => {
   const { error } = await supabase.auth.signOut();
   mensaje.textContent = error ? error.message : 'Sesión cerrada.';
 };
+ document.body.prepend(document.getElementById('acceso-lamesa'));
 </script>
 
 </body>
