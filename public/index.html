@@ -1,576 +1,901 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>LA MESA</title>
+<script src="/socket.io/socket.io.js"></script>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#102c20;color:#fff;font-family:Arial,sans-serif}
-header{text-align:center;padding:25px 12px;background:#0a2017;border-bottom:2px solid #c9a44c}
-h1{margin:0;color:#e2bd62;font-size:36px;letter-spacing:4px}
-header p{color:#ddd;margin:8px 0 0}
-main{max-width:850px;margin:auto;padding:16px}
-.panel{background:#194632;border:1px solid #c9a44c;border-radius:13px;padding:18px;margin:16px 0}
-h2{color:#e2bd62;margin-top:0}
-h3{color:#e2bd62}
-input,select{width:100%;padding:12px;margin:6px 0 12px;border-radius:7px;border:1px solid #aaa;font-size:16px}
-button{padding:12px 16px;border:0;border-radius:7px;background:#c9a44c;color:#17251c;font-weight:bold;font-size:15px;cursor:pointer;margin:5px 3px}
-button.secondary{background:#e8e8e8}
-button.danger{background:#a83d35;color:white}
-button:disabled{opacity:.5}
-.hidden{display:none!important}
-.muted{color:#d4ded7;font-size:14px}
-.message{padding:10px 0;color:#f4d783;overflow-wrap:anywhere}
-.room{border:1px solid #c9a44c;border-radius:9px;padding:13px;margin:10px 0;background:#103522}
-.room strong{color:#f1d17c}
-.row{display:flex;gap:10px;flex-wrap:wrap}
-.row>*{flex:1;min-width:130px}
-.tag{display:inline-block;background:#c9a44c;color:#17251c;padding:4px 8px;border-radius:5px;font-size:12px;font-weight:bold}
-footer{text-align:center;padding:20px;color:#aaa;font-size:12px}
+:root {
+  --fondo: #101b16;
+  --verde: #174b35;
+  --verde2: #236346;
+  --dorado: #d8b45c;
+  --texto: #f7f0df;
+  --panel: #1b2b23;
+  --borde: #806a38;
+  --rojo: #a83b32;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--texto);
+  background:
+    radial-gradient(ellipse at center, #24563d 0%, #10271c 75%);
+  font-family: Georgia, serif;
+}
+button, input, select {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+}
+.oculto { display: none !important; }
+.contenedor {
+  width: min(100% - 28px, 520px);
+  margin: 0 auto;
+  padding: 24px 0 40px;
+}
+.logo {
+  text-align: center;
+  margin: 24px 0;
+}
+.logo h1 {
+  color: var(--dorado);
+  font-size: clamp(42px, 12vw, 65px);
+  letter-spacing: 5px;
+  margin: 0;
+  text-shadow: 2px 3px 5px #000;
+}
+.logo p {
+  margin: 8px 0;
+  letter-spacing: 2px;
+  color: #e8d7a7;
+}
+.panel {
+  background: linear-gradient(145deg, #21382b, #14231b);
+  border: 1px solid var(--borde);
+  border-radius: 15px;
+  padding: 24px;
+  box-shadow: 0 10px 30px #0008;
+  margin-bottom: 18px;
+}
+h2 {
+  text-align: center;
+  color: var(--dorado);
+  margin-top: 0;
+}
+.subtitulo {
+  text-align: center;
+  color: #d8d0bd;
+  line-height: 1.5;
+}
+.boton {
+  width: 100%;
+  border: 1px solid var(--dorado);
+  border-radius: 9px;
+  padding: 14px;
+  margin-top: 12px;
+  background: linear-gradient(#d9b85f, #ad8736);
+  color: #20190b;
+  font-weight: bold;
+  font-size: 16px;
+}
+.boton:hover { filter: brightness(1.12); }
+.boton.secundario {
+  background: #244b37;
+  color: var(--texto);
+  border-color: #8eaa91;
+}
+.boton.peligro {
+  background: var(--rojo);
+  color: white;
+  border-color: #d17b72;
+}
+.campo {
+  margin: 14px 0;
+}
+.campo label {
+  display: block;
+  margin-bottom: 6px;
+  color: #e7d7aa;
+}
+.campo input, .campo select {
+  width: 100%;
+  padding: 13px;
+  border-radius: 8px;
+  border: 1px solid #8c805f;
+  background: #f8f4e9;
+  color: #211f19;
+  outline: none;
+}
+.campo input:focus, .campo select:focus {
+  border: 2px solid var(--dorado);
+}
+.aviso {
+  background: #473b20;
+  border: 1px solid var(--dorado);
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #fff0c5;
+  margin: 14px 0;
+}
+.mensaje {
+  min-height: 20px;
+  text-align: center;
+  line-height: 1.4;
+  color: #ffcf91;
+}
+.enlace {
+  display: block;
+  text-align: center;
+  color: var(--dorado);
+  margin-top: 16px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.separador {
+  border: 0;
+  border-top: 1px solid #78663b;
+  margin: 20px 0;
+}
+@media (max-width: 420px) {
+  .panel { padding: 18px; }
+}
 </style>
 </head>
 
 <body>
-<header>
-<h1>LA MESA</h1>
-<p>Tu lugar está en la mesa</p>
-</header>
+<div class="contenedor">
 
-<main>
+  <header class="logo">
+    <h1>LA MESA</h1>
+    <p>TU LUGAR ESTÁ EN LA MESA</p>
+  </header>
 
-<section class="panel" id="acceso">
-<h2>Bienvenido a LA MESA</h2>
+  <!-- PANTALLA INICIAL -->
+  <section id="pantallaInicio" class="panel">
+    <h2>Bienvenido</h2>
+    <p class="subtitulo">
+      Truco y Chinchón. Entre a la mesa y encuentre su partida.
+    </p>
 
-<div id="formularioAcceso">
-<h3>Crear cuenta</h3>
-<input id="nickname" maxlength="20" placeholder="Elija su nickname">
-<input id="correo" type="email" placeholder="Correo electrónico">
-<input id="clave" type="password" placeholder="Contraseña">
+    <button class="boton" onclick="mostrarPantalla('pantallaLogin')">
+      INICIAR SESIÓN
+    </button>
 
-<button id="crearCuenta">Crear cuenta</button>
+    <button class="boton secundario" onclick="mostrarPantalla('pantallaRegistro')">
+      REGISTRARSE
+    </button>
 
-<hr>
+    <button class="boton secundario" onclick="mostrarPantalla('pantallaRecuperar')">
+      RECUPERAR CONTRASEÑA
+    </button>
+  </section>
 
-<h3>Ya tengo una cuenta</h3>
-<button class="secondary" id="iniciarSesion">Iniciar sesión</button>
-<button class="secondary" id="recuperarClave">Recuperar contraseña</button>
+  <!-- INICIAR SESIÓN -->
+  <section id="pantallaLogin" class="panel oculto">
+    <h2>Iniciar sesión</h2>
+
+    <form id="formLogin">
+      <div class="campo">
+        <label for="loginEmail">Correo electrónico</label>
+        <input id="loginEmail" type="email" required autocomplete="email">
+      </div>
+
+      <div class="campo">
+        <label for="loginPassword">Contraseña</label>
+        <input id="loginPassword" type="password" required autocomplete="current-password">
+      </div>
+
+      <button class="boton" type="submit">ENTRAR A LA MESA</button>
+    </form>
+
+    <p id="mensajeLogin" class="mensaje"></p>
+
+    <span class="enlace" onclick="mostrarPantalla('pantallaInicio')">
+      Volver
+    </span>
+  </section>
+
+  <!-- REGISTRO -->
+  <section id="pantallaRegistro" class="panel oculto">
+    <h2>Crear cuenta</h2>
+    <p class="subtitulo">Complete sus datos para registrarse.</p>
+
+    <form id="formRegistro">
+
+      <div class="campo">
+        <label for="registroNickname">Nickname (nombre visible)</label>
+        <input id="registroNickname" type="text" required minlength="3" maxlength="20" autocomplete="nickname">
+      </div>
+
+      <div class="campo">
+        <label for="registroNombre">Nombre y apellido</label>
+        <input id="registroNombre" type="text" required autocomplete="name">
+      </div>
+
+      <div class="campo">
+        <label for="registroDni">DNI</label>
+        <input id="registroDni" type="text" required inputmode="numeric" maxlength="12">
+      </div>
+
+      <div class="campo">
+        <label for="registroEmail">Correo electrónico</label>
+        <input id="registroEmail" type="email" required autocomplete="email">
+      </div>
+
+      <div class="campo">
+        <label for="registroPassword">Contraseña</label>
+        <input id="registroPassword" type="password" required minlength="8" autocomplete="new-password">
+      </div>
+
+      <div class="campo">
+        <label for="registroConfirmar">Confirmar contraseña</label>
+        <input id="registroConfirmar" type="password" required minlength="8" autocomplete="new-password">
+      </div>
+
+      <div class="aviso">
+        IMPORTANTE: La cuenta bancaria o billetera que se utilice
+        para futuros depósitos o retiros deberá pertenecer a la misma
+        persona titular del DNI registrado.
+        <br><br>
+        Los pagos con dinero real no están habilitados.
+      </div>
+
+      <button class="boton" type="submit">CREAR MI CUENTA</button>
+    </form>
+      <!-- RECUPERAR CONTRASEÑA -->
+  <section id="pantallaRecuperar" class="panel oculto">
+    <h2>Recuperar contraseña</h2>
+    <p class="subtitulo">Le enviaremos un enlace a su correo electrónico.</p>
+
+    <form id="formRecuperar">
+      <div class="campo">
+        <label for="recuperarEmail">Correo electrónico</label>
+        <input id="recuperarEmail" type="email" required>
+      </div>
+      <button class="boton" type="submit">ENVIAR ENLACE</button>
+    </form>
+
+    <p id="mensajeRecuperar" class="mensaje"></p>
+    <span class="enlace" onclick="mostrarPantalla('pantallaInicio')">Volver</span>
+  </section>
+
+  <!-- NUEVA CONTRASEÑA -->
+  <section id="pantallaNuevaClave" class="panel oculto">
+    <h2>Nueva contraseña</h2>
+
+    <form id="formNuevaClave">
+      <div class="campo">
+        <label for="nuevaPassword">Nueva contraseña</label>
+        <input id="nuevaPassword" type="password" minlength="8" required>
+      </div>
+      <div class="campo">
+        <label for="confirmarNuevaPassword">Confirmar contraseña</label>
+        <input id="confirmarNuevaPassword" type="password" minlength="8" required>
+      </div>
+      <button class="boton" type="submit">GUARDAR CONTRASEÑA</button>
+    </form>
+
+    <p id="mensajeNuevaClave" class="mensaje"></p>
+  </section>
+
+  <!-- APLICACIÓN PRINCIPAL -->
+  <section id="aplicacion" class="oculto">
+
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <div>
+          <span style="color:#d8b45c">JUGADOR</span>
+          <h2 id="nicknameUsuario" style="margin:5px 0;text-align:left">Jugador</h2>
+        </div>
+        <button class="boton peligro" style="width:auto;margin:0;padding:10px 14px" id="btnCerrarSesion">
+          CERRAR SESIÓN
+        </button>
+      </div>
+    </div>
+
+    <!-- CREAR SALA -->
+    <div class="panel">
+      <h2>Crear una sala</h2>
+
+      <form id="formCrearSala">
+
+        <div class="campo">
+          <label for="juego">Juego</label>
+          <select id="juego" required>
+            <option value="truco">Truco</option>
+            <option value="chinchon">Chinchón</option>
+          </select>
+        </div>
+
+        <div class="campo">
+          <label for="privacidad">Tipo de sala</label>
+          <select id="privacidad" required>
+            <option value="publica">Pública: cualquiera puede entrar</option>
+            <option value="privada">Privada: jugar con conocidos</option>
+          </select>
+        </div>
+
+        <div class="campo">
+          <label for="cantidadJugadores">Cantidad de jugadores</label>
+          <select id="cantidadJugadores" required>
+            <option value="2">2 jugadores</option>
+            <option value="4">4 jugadores</option>
+          </select>
+        </div>
+
+        <div class="campo">
+          <label for="puntos">Puntos de la partida</label>
+          <select id="puntos" required>
+            <option value="15">A 15 puntos</option>
+            <option value="30">A 30 puntos</option>
+          </select>
+        </div>
+
+        <div class="campo">
+          <label for="flor">Flor</label>
+          <select id="flor" required>
+            <option value="con">Con flor</option>
+            <option value="sin">Sin flor</option>
+          </select>
+        </div>
+
+        <div class="campo">
+          <label for="modalidad">Modalidad</label>
+          <select id="modalidad" required>
+            <option value="unica">Partida única</option>
+            <option value="torneo">Torneo: 2 rondas eliminatorias</option>
+          </select>
+        </div>
+
+        <div class="campo">
+          <label for="entrada">Entrada por jugador (monto demostrativo)</label>
+          <select id="entrada" required>
+            <option value="0">Gratis</option>
+            <option value="500">500</option>
+            <option value="1000">1.000</option>
+            <option value="2000">2.000</option>
+            <option value="5000">5.000</option>
+            <option value="10000">10.000</option>
+            <option value="20000">20.000</option>
+            <option value="50000">50.000</option>
+          </select>
+        </div>
+
+        <div class="aviso">
+          Los importes son únicamente demostrativos. Esta versión
+          no recibe depósitos ni permite retiros o premios en dinero real.
+        </div>
+
+        <button class="boton" type="submit">CREAR SALA</button>
+      </form>
+
+      <p id="mensajeCrearSala" class="mensaje"></p>
+    </div>
+
+    <!-- UNIRSE A SALA -->
+    <div class="panel">
+      <h2>Unirse a una sala privada</h2>
+
+      <form id="formUnirseSala">
+        <div class="campo">
+          <label for="codigoSala">Código de sala</label>
+          <input id="codigoSala" type="text" maxlength="12" required placeholder="Ingrese el código">
+        </div>
+        <button class="boton secundario" type="submit">UNIRME A LA SALA</button>
+      </form>
+
+      <p id="mensajeUnirseSala" class="mensaje"></p>
+    </div>
+
+    <!-- SALAS PÚBLICAS -->
+    <div class="panel">
+      <h2>Salas públicas</h2>
+      <p class="subtitulo">Busque una partida y únase.</p>
+      <div id="listaSalas">
+        <p class="subtitulo">Cargando salas...</p>
+      </div>
+    </div>
+
+    <!-- SALA ACTIVA -->
+    <div id="panelSalaActiva" class="panel oculto">
+      <h2>Sala de juego</h2>
+      <p class="subtitulo">Código de sala:</p>
+      <h2 id="codigoSalaActiva" style="letter-spacing:4px"></h2>
+
+      <div id="informacionSala" class="subtitulo"></div>
+
+      <hr class="separador">
+
+      <h3 style="color:#d8b45c;text-align:center">Jugadores</h3>
+      <div id="jugadoresSala" class="subtitulo"></div>
+
+      <p class="aviso">
+        La sala y el ingreso de jugadores están disponibles en esta versión.
+        El motor de juego, las cartas y el torneo todavía requieren
+        su implementación en el servidor.
+      </p>
+
+      <button class="boton peligro" id="btnSalirSala" type="button">
+        SALIR DE LA SALA
+      </button>
+    </div>
+
+  </section>
+
+  <footer style="text-align:center;color:#c4b58d;font-size:12px;padding:20px">
+    LA MESA · Tu lugar está en la mesa
+  </footer>
+
 </div>
-
-<div id="sesionActiva" class="hidden">
-<h3 id="bienvenida"></h3>
-<p class="muted">Su cuenta está conectada.</p>
-<button class="danger" id="cerrarSesion">Cerrar sesión</button>
-</div>
-
-<div class="message" id="mensajeAcceso"></div>
-</section>
-
-<section id="zonaJuego">
-
-<section class="panel">
-<h2>Crear una sala</h2>
-
-<label>Juego</label>
-<select id="juego">
-<option value="Truco">Truco</option>
-<option value="Chinchón">Chinchón</option>
-</select>
-
-<label>Tipo de sala</label>
-<select id="privacidad">
-<option value="publica">Pública: cualquiera puede entrar</option>
-<option value="privada">Privada: solamente por invitación</option>
-</select>
-
-<label>Cantidad de jugadores</label>
-<select id="jugadores">
-<option value="2">2 jugadores</option>
-<option value="4">4 jugadores</option>
-</select>
-
-<label>Puntaje</label>
-<select id="puntos">
-<option value="15">15 puntos</option>
-<option value="30">30 puntos</option>
-</select>
-
-<label>Flor</label>
-<select id="flor">
-<option value="true">Con flor</option>
-<option value="false">Sin flor</option>
-</select>
-
-<label>Modalidad</label>
-<select id="torneo">
-<option value="false">Partida única</option>
-<option value="true">Torneo</option>
-</select>
-
-<label>Entrada ficticia por jugador ($)</label>
-<input id="entrada" type="number" min="0" value="0">
-
-<p class="muted">El pozo mostrado es una simulación. No se realizan cobros ni pagos reales.</p>
-
-<button id="crearSala">Crear sala</button>
-<div class="message" id="mensajeSala"></div>
-</section>
-
-<section class="panel">
-<h2>Salas públicas disponibles</h2>
-<p class="muted">Seleccione una sala para intentar ingresar.</p>
-<div id="listaSalas">
-<p class="muted">Conectando con el servidor...</p>
-</div>
-</section>
-
-<section class="panel">
-<h2>Ingresar con código</h2>
-<input id="codigoSala" placeholder="Código de la sala">
-<button id="unirseCodigo">Ingresar a la sala</button>
-<div class="message" id="mensajeCodigo"></div>
-</section>
-
-<section class="panel hidden" id="salaActual">
-<h2>Su sala</h2>
-<div id="datosSala"></div>
-<button class="secondary" id="copiarCodigo">Copiar código</button>
-<button class="danger" id="salirSala">Salir de la sala</button>
-</section>
-
-</section>
-</main>
-
-<footer>
-LA MESA · Tu lugar está en la mesa
-</footer>
-
-<script src="/socket.io/socket.io.js"></script>
 
 <script type="module">
-import { createClient } from
-'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
-const supabase = createClient(
-'https://xogrfqiroyyuimklgqii.supabase.co',
-'sb_publishable_m5pPL7eRAw0lGP1YhMfFFw_JL20I09z'
-);
+const SUPABASE_URL = 'https://xogrfqiroyyuimklgqii.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_m5pPL7eRAw0lGP1YhMfFFw_JL20I09z';
 
-window.supabaseLAMESA = supabase;
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+const socket = window.io ? window.io() : null;
+
+let usuarioActual = null;
+let nicknameActual = '';
+let salaActual = null;
+let recuperacionActiva = false;
 
 const $ = id => document.getElementById(id);
 
-let usuario = null;
-let nicknameActual = '';
-let salaActual = null;
-let socket = null;
+function mostrarPantalla(id) {
+  [
+    'pantallaInicio',
+    'pantallaLogin',
+    'pantallaRegistro',
+    'pantallaRecuperar',
+    'pantallaNuevaClave',
+    'aplicacion'
+  ].forEach(p => $(p).classList.add('oculto'));
 
-const mensajeAcceso = $('mensajeAcceso');
-
-function mostrarAcceso(conectado) {
-  $('formularioAcceso').classList.toggle('hidden', conectado);
-  $('sesionActiva').classList.toggle('hidden', !conectado);
-  $('zonaJuego').classList.remove('hidden');
-
-  if (conectado) {
-    $('bienvenida').textContent =
-      'Bienvenido a LA MESA, ' + nicknameActual;
-  }
+  $(id).classList.remove('oculto');
+  window.scrollTo(0, 0);
 }
 
-async function cargarUsuario() {
-  const { data, error } = await supabase.auth.getUser();
+function mensaje(id, texto, error = false) {
+  const elemento = $(id);
+  elemento.textContent = texto;
+  elemento.style.color = error ? '#ff9b8e' : '#b9e7bd';
+}
 
-  if (error || !data.user) {
-    usuario = null;
-    nicknameActual = '';
-    mostrarAcceso(false);
-    return;
-  }
+function escapar(texto) {
+  return String(texto ?? '').replace(/[&<>"']/g, letra => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#039;'
+  })[letra]);
+}
 
-  usuario = data.user;
+async function cargarNickname(usuario) {
+  let nickname = usuario.user_metadata?.nickname || '';
 
-  const { data: perfil } = await supabase
+  const { data, error } = await supabase
     .from('perfiles')
     .select('nickname')
     .eq('id', usuario.id)
     .maybeSingle();
 
-  nicknameActual =
-    perfil?.nickname ||
-    usuario.user_metadata?.nickname ||
-    'Jugador';
-
-  mostrarAcceso(true);
-}
-
-$('crearCuenta').onclick = async () => {
-  const nickname = $('nickname').value.trim();
-  const email = $('correo').value.trim();
-  const password = $('clave').value;
-
-  if (!nickname || !email || !password) {
-    mensajeAcceso.textContent =
-      'Complete nickname, correo y contraseña.';
-    return;
+  if (!error && data?.nickname) {
+    nickname = data.nickname;
   }
 
-  if (nickname.length > 20) {
-    mensajeAcceso.textContent =
-      'El nickname puede tener hasta 20 caracteres.';
-    return;
+  if (!nickname) {
+    nickname = 'Jugador_' + usuario.id.slice(0, 8);
+  }
+
+  nicknameActual = nickname;
+  $('nicknameUsuario').textContent = nickname;
+}
+
+async function entrarAplicacion(usuario) {
+  usuarioActual = usuario;
+  await cargarNickname(usuario);
+  mostrarPantalla('aplicacion');
+
+  if (socket) {
+    socket.emit('solicitarSalas');
+  }
+}
+
+function cerrarSesionVisual() {
+  usuarioActual = null;
+  nicknameActual = '';
+  salaActual = null;
+  $('panelSalaActiva').classList.add('oculto');
+  mostrarPantalla('pantallaInicio');
+}
+
+// REGISTRO
+$('formRegistro').addEventListener('submit', async evento => {
+  evento.preventDefault();
+
+  const nickname = $('registroNickname').value.trim();
+  const nombre = $('registroNombre').value.trim();
+  const dni = $('registroDni').value.replace(/\D/g, '');
+  const email = $('registroEmail').value.trim();
+  const password = $('registroPassword').value;
+  const confirmar = $('registroConfirmar').value;
+
+  if (nickname.length < 3) {
+    return mensaje('mensajeRegistro', 'El nickname debe tener al menos 3 caracteres.', true);
+  }
+
+  if (dni.length < 7 || dni.length > 9) {
+    return mensaje('mensajeRegistro', 'Verifique el número de DNI.', true);
+  }
+
+  if (nombre.length < 3) {
+    return mensaje('mensajeRegistro', 'Ingrese su nombre y apellido.', true);
   }
 
   if (password.length < 8) {
-    mensajeAcceso.textContent =
-      'La contraseña debe tener al menos 8 caracteres.';
-    return;
+    return mensaje('mensajeRegistro', 'La contraseña debe tener al menos 8 caracteres.', true);
   }
+
+  if (password !== confirmar) {
+    return mensaje('mensajeRegistro', 'Las contraseñas no coinciden.', true);
+  }
+
+  mensaje('mensajeRegistro', 'Creando cuenta...');
 
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
-      data: { nickname }
+      data: {
+        nickname: nickname
+      }
     }
   });
 
   if (error) {
-    mensajeAcceso.textContent = error.message;
+    return mensaje('mensajeRegistro', error.message, true);
+  }
+
+  if (data.user && !data.session) {
+    mensaje(
+      'mensajeRegistro',
+      'Cuenta creada. Revise su correo para confirmar el registro. El DNI y nombre ingresados no se han guardado en esta versión.'
+    );
+    $('formRegistro').reset();
     return;
   }
 
-  if (data.session) {
-    await cargarUsuario();
-    conectarServidor();
-    mensajeAcceso.textContent = 'Cuenta creada correctamente.';
-  } else {
-    mensajeAcceso.textContent =
-      'Registro realizado. Revise su correo y confirme la cuenta.';
+  if (data.user) {
+    mensaje('mensajeRegistro', 'Cuenta creada correctamente.');
+    await entrarAplicacion(data.user);
   }
-};
+});
 
-$('iniciarSesion').onclick = async () => {
-  const email = $('correo').value.trim();
-  const password = $('clave').value;
+// INICIAR SESIÓN
+$('formLogin').addEventListener('submit', async evento => {
+  evento.preventDefault();
 
-  if (!email || !password) {
-    mensajeAcceso.textContent =
-      'Ingrese su correo y contraseña.';
-    return;
-  }
+  const email = $('loginEmail').value.trim();
+  const password = $('loginPassword').value;
 
-  const { error } = await supabase.auth.signInWithPassword({
+  mensaje('mensajeLogin', 'Ingresando...');
+
+  const { data, error } = await supabase.auth.signInWithPassword({
     email,
     password
   });
 
   if (error) {
-    mensajeAcceso.textContent = error.message;
-    return;
+    return mensaje('mensajeLogin', error.message, true);
   }
 
-  await cargarUsuario();
-  conectarServidor();
-  mensajeAcceso.textContent = 'Sesión iniciada correctamente.';
-};
-
-$('recuperarClave').onclick = async () => {
-  const email = $('correo').value.trim();
-
-  if (!email) {
-    mensajeAcceso.textContent =
-      'Primero escriba su correo electrónico.';
-    return;
-  }
-
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: 'https://la-mesa-online-leo.onrender.com/'
-  });
-
-  mensajeAcceso.textContent = error
-    ? error.message
-    : 'Revise su correo para recuperar la contraseña.';
-};
-
-$('cerrarSesion').onclick = async () => {
-  if (socket) {
-    socket.disconnect();
-    socket = null;
-  }
-
-  await supabase.auth.signOut();
-
-  usuario = null;
-  nicknameActual = '';
-  salaActual = null;
-
-  $('salaActual').classList.add('hidden');
-  await cargarUsuario();
-
-  mensajeAcceso.textContent = 'Sesión cerrada.';
-};
-
-supabase.auth.onAuthStateChange((event, session) => {
-  setTimeout(async () => {
-    await cargarUsuario();
-
-    if (session) {
-      conectarServidor();
-    } else if (socket) {
-      socket.disconnect();
-      socket = null;
-    }
-  }, 0);
+  await entrarAplicacion(data.user);
 });
 
-function conectarServidor() {
-  if (socket && socket.connected) return;
+// RECUPERAR CONTRASEÑA
+$('formRecuperar').addEventListener('submit', async evento => {
+  evento.preventDefault();
 
-  if (typeof io === 'undefined') {
-    $('mensajeSala').textContent =
-      'No se pudo conectar con el servidor de salas.';
+  const email = $('recuperarEmail').value.trim();
+
+  mensaje('mensajeRecuperar', 'Enviando enlace...');
+
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: window.location.origin + window.location.pathname
+  });
+
+  if (error) {
+    return mensaje('mensajeRecuperar', error.message, true);
+  }
+
+  mensaje('mensajeRecuperar', 'Si el correo está registrado, recibirá un enlace para cambiar su contraseña.');
+});
+
+// CAMBIAR CONTRASEÑA
+$('formNuevaClave').addEventListener('submit', async evento => {
+  evento.preventDefault();
+
+  const password = $('nuevaPassword').value;
+  const confirmar = $('confirmarNuevaPassword').value;
+
+  if (password.length < 8) {
+    return mensaje('mensajeNuevaClave', 'La contraseña debe tener al menos 8 caracteres.', true);
+  }
+
+  if (password !== confirmar) {
+    return mensaje('mensajeNuevaClave', 'Las contraseñas no coinciden.', true);
+  }
+
+  const { error } = await supabase.auth.updateUser({ password });
+
+  if (error) {
+    return mensaje('mensajeNuevaClave', error.message, true);
+  }
+
+  recuperacionActiva = false;
+  mensaje('mensajeNuevaClave', 'Contraseña actualizada correctamente.');
+
+  setTimeout(() => {
+    mostrarPantalla('pantallaLogin');
+  }, 1800);
+});
+
+// ESTADO DE SESIÓN
+supabase.auth.onAuthStateChange((evento, session) => {
+  if (evento === 'PASSWORD_RECOVERY') {
+    recuperacionActiva = true;
+    mostrarPantalla('pantallaNuevaClave');
     return;
   }
 
-  socket = io();
+  if (evento === 'SIGNED_OUT') {
+    cerrarSesionVisual();
+    return;
+  }
 
-  socket.on('connect', () => {
-    $('mensajeSala').textContent =
-      'Conectado al servidor de LA MESA.';
-  });
+  if (evento === 'SIGNED_IN' && session?.user && !recuperacionActiva) {
+    setTimeout(() => {
+      entrarAplicacion(session.user);
+    }, 0);
+  }
+});
 
-  socket.on('connect_error', () => {
-    $('mensajeSala').textContent =
-      'No se pudo conectar. Intente nuevamente.';
-  });
+const { data: sesionInicial } = await supabase.auth.getSession();
 
-  socket.on('salasPublicas', salas => {
-    mostrarSalas(salas || []);
-  });
-
-  socket.on('actualizarSala', sala => {
-    if (sala) {
-      salaActual = sala;
-      mostrarSala(sala);
-    }
-  });
+if (sesionInicial.session?.user) {
+  await entrarAplicacion(sesionInicial.session.user);
+} else {
+  mostrarPantalla('pantallaInicio');
 }
 
-function mostrarSalas(salas) {
-  const lista = $('listaSalas');
-  lista.innerHTML = '';
+// CERRAR SESIÓN
+$('btnCerrarSesion').addEventListener('click', async () => {
+  const { error } = await supabase.auth.signOut();
 
-  if (!salas.length) {
-    lista.textContent = 'No hay salas públicas disponibles.';
-    return;
+  if (error) {
+    alert('No se pudo cerrar la sesión: ' + error.message);
+  } else {
+    cerrarSesionVisual();
   }
+});
 
-  salas.forEach(sala => {
-    const tarjeta = document.createElement('div');
-    tarjeta.className = 'room';
+// CREAR SALA
+$('formCrearSala').addEventListener('submit', evento => {
+  evento.preventDefault();
 
-    const titulo = document.createElement('strong');
-    titulo.textContent = sala.juego || 'Partida';
-
-    const detalle = document.createElement('p');
-    detalle.textContent =
-      'Código: ' + sala.codigo +
-      ' · Jugadores: ' + (sala.jugadores?.length || 0) +
-      '/' + sala.jugadoresMaximos +
-      ' · Entrada ficticia: $' + sala.entrada +
-      ' · Puntos: ' + sala.puntos +
-      ' · Flor: ' + (sala.flor ? 'Sí' : 'No');
-
-    const boton = document.createElement('button');
-    boton.textContent = 'Entrar';
-    boton.onclick = () => unirse(sala.codigo);
-
-    tarjeta.append(titulo, detalle, boton);
-    lista.appendChild(tarjeta);
-  });
-}
-
-function crearSala() {
-  if (!usuario) {
-    $('mensajeSala').textContent =
-      'Primero debe iniciar sesión.';
-    return;
-  }
-
-  if (!socket || !socket.connected) {
-    $('mensajeSala').textContent =
-      'El servidor no está conectado.';
-    return;
-  }
-
-  const entrada = Number($('entrada').value);
-
-  if (!Number.isFinite(entrada) || entrada < 0) {
-    $('mensajeSala').textContent =
-      'Ingrese una entrada válida.';
-    return;
+  if (!socket) {
+    return mensaje('mensajeCrearSala', 'No se pudo conectar con el servidor.', true);
   }
 
   const datos = {
     nickname: nicknameActual,
     juego: $('juego').value,
     privacidad: $('privacidad').value,
-    jugadores: Number($('jugadores').value),
-    jugadoresMaximos: Number($('jugadores').value),
+    jugadores: Number($('cantidadJugadores').value),
+    jugadoresMaximos: Number($('cantidadJugadores').value),
     puntos: Number($('puntos').value),
-    entrada,
-    flor: $('flor').value === 'true',
-    torneo: $('torneo').value === 'true'
+    flor: $('flor').value,
+    entrada: Number($('entrada').value),
+    torneo: $('modalidad').value === 'torneo'
   };
 
-  $('mensajeSala').textContent = 'Creando sala...';
+  mensaje('mensajeCrearSala', 'Creando sala...');
 
   socket.emit('crearSala', datos, respuesta => {
-    if (!respuesta) {
-      $('mensajeSala').textContent =
-        'El servidor no devolvió una respuesta.';
-      return;
-    }
-
-    if (respuesta.error) {
-      $('mensajeSala').textContent = respuesta.error;
-      return;
+    if (!respuesta || respuesta.error) {
+      return mensaje(
+        'mensajeCrearSala',
+        respuesta?.error || 'No se pudo crear la sala.',
+        true
+      );
     }
 
     const sala = respuesta.sala || respuesta;
 
-    if (sala.codigo) {
-      salaActual = sala;
-      mostrarSala(sala);
-      $('mensajeSala').textContent = 'Sala creada correctamente.';
-    } else {
-      $('mensajeSala').textContent =
-        'Respuesta recibida. Revise el listado de salas.';
+    if (!sala.codigo) {
+      return mensaje('mensajeCrearSala', 'El servidor no devolvió el código de sala.', true);
     }
-  });
-}
 
-function unirse(codigo) {
-  if (!usuario) {
-    $('mensajeCodigo').textContent =
-      'Primero debe iniciar sesión.';
-    return;
+    abrirSala(sala);
+    mensaje('mensajeCrearSala', 'Sala creada correctamente.');
+  });
+});
+
+// UNIRSE A SALA
+$('formUnirseSala').addEventListener('submit', evento => {
+  evento.preventDefault();
+
+  if (!socket) {
+    return mensaje('mensajeUnirseSala', 'No se pudo conectar con el servidor.', true);
   }
 
-  if (!socket || !socket.connected) {
-    $('mensajeCodigo').textContent =
-      'No hay conexión con el servidor.';
-    return;
-  }
-
-  socket.emit('unirseSala', {
-    codigo: String(codigo).trim().toUpperCase(),
-    nickname: nicknameActual
-  }, respuesta => {
-    if (!respuesta) {
-      $('mensajeCodigo').textContent =
-        'El servidor no devolvió una respuesta.';
-      return;
-    }
-
-    if (respuesta.error) {
-      $('mensajeCodigo').textContent = respuesta.error;
-      return;
-    }
-
-    const sala = respuesta.sala || respuesta;
-
-    if (sala.codigo) {
-      salaActual = sala;
-      mostrarSala(sala);
-      $('mensajeCodigo').textContent = 'Se unió a la sala.';
-    }
-  });
-}
-
-function mostrarSala(sala) {
-  $('salaActual').classList.remove('hidden');
-
-  const pozo = Number(sala.entrada || 0) *
-    Number(sala.jugadoresMaximos || 0);
-
-  const datos = $('datosSala');
-  datos.innerHTML = '';
-
-  const lineas = [
-    ['Código', sala.codigo],
-    ['Juego', sala.juego],
-    ['Jugadores', (sala.jugadores || []).length + '/' + sala.jugadoresMaximos],
-    ['Puntos', sala.puntos],
-    ['Flor', sala.flor ? 'Con flor' : 'Sin flor'],
-    ['Entrada ficticia', '$' + sala.entrada],
-    ['Pozo ficticio', '$' + pozo],
-    ['Modalidad', sala.torneo ? 'Torneo' : 'Partida única']
-  ];
-
-  lineas.forEach(([titulo, valor]) => {
-    const p = document.createElement('p');
-    const fuerte = document.createElement('strong');
-    fuerte.textContent = titulo + ': ';
-    p.append(fuerte, document.createTextNode(String(valor ?? '')));
-    datos.appendChild(p);
-  });
-
-  const subtitulo = document.createElement('h3');
-  subtitulo.textContent = 'Participantes';
-  datos.appendChild(subtitulo);
-
-  (sala.jugadores || []).forEach(jugador => {
-    const p = document.createElement('p');
-    p.textContent = '• ' + (jugador.nickname || 'Jugador');
-    datos.appendChild(p);
-  });
-}
-
-$('crearSala').onclick = crearSala;
-
-$('unirseCodigo').onclick = () => {
-  const codigo = $('codigoSala').value.trim();
+  const codigo = $('codigoSala').value.trim().toUpperCase();
 
   if (!codigo) {
-    $('mensajeCodigo').textContent =
-      'Escriba el código de la sala.';
+    return mensaje('mensajeUnirseSala', 'Ingrese un código válido.', true);
+  }
+
+  mensaje('mensajeUnirseSala', 'Ingresando a la sala...');
+
+  socket.emit('unirseSala', {
+    codigo,
+    nickname: nicknameActual
+  }, respuesta => {
+    if (!respuesta || respuesta.error) {
+      return mensaje(
+        'mensajeUnirseSala',
+        respuesta?.error || 'No se pudo ingresar a la sala.',
+        true
+      );
+    }
+
+    const sala = respuesta.sala || respuesta;
+
+    if (sala.codigo) {
+      abrirSala(sala);
+      mensaje('mensajeUnirseSala', 'Se unió correctamente.');
+    } else {
+      mensaje('mensajeUnirseSala', 'El servidor no devolvió los datos de la sala.', true);
+    }
+  });
+});
+
+// MOSTRAR SALA ACTIVA
+function abrirSala(sala) {
+  salaActual = sala;
+
+  $('panelSalaActiva').classList.remove('oculto');
+  $('codigoSalaActiva').textContent = sala.codigo || '';
+
+  const juego = sala.juego === 'chinchon' ? 'Chinchón' : 'Truco';
+  const privacidad = sala.privacidad === 'privada' ? 'Privada' : 'Pública';
+  const puntos = sala.puntos || 15;
+  const entrada = Number(sala.entrada || 0);
+  const cantidad = sala.jugadoresMaximos || sala.jugadores || 2;
+
+  $('informacionSala').innerHTML = `
+    <p><strong>Juego:</strong> ${escapar(juego)}</p>
+    <p><strong>Modalidad:</strong> ${escapar(privacidad)}</p>
+    <p><strong>Jugadores máximos:</strong> ${escapar(cantidad)}</p>
+    <p><strong>Puntos:</strong> ${escapar(puntos)}</p>
+    <p><strong>Entrada demostrativa:</strong> $${escapar(entrada.toLocaleString('es-AR'))}</p>
+    <p><strong>Flor:</strong> ${sala.flor === 'sin' ? 'Sin flor' : 'Con flor'}</p>
+    <p><strong>Tipo:</strong> ${sala.torneo ? 'Torneo' : 'Partida única'}</p>
+  `;
+
+  mostrarJugadores(sala);
+  $('panelSalaActiva').scrollIntoView({ behavior: 'smooth' });
+}
+
+function mostrarJugadores(sala) {
+  const jugadores = Array.isArray(sala.jugadores) ? sala.jugadores : [];
+
+  if (jugadores.length === 0) {
+    $('jugadoresSala').textContent = 'Esperando jugadores...';
     return;
   }
 
-  unirse(codigo);
-};
+  $('jugadoresSala').innerHTML = jugadores.map(jugador => `
+    <p>🃏 ${escapar(jugador.nickname || 'Jugador')}</p>
+  `).join('');
+}
 
-$('copiarCodigo').onclick = async () => {
-  if (!salaActual?.codigo) return;
-
-  try {
-    await navigator.clipboard.writeText(salaActual.codigo);
-    $('mensajeCodigo').textContent = 'Código copiado.';
-  } catch {
-    $('mensajeCodigo').textContent =
-      'Código de sala: ' + salaActual.codigo;
+// SALIR DE SALA
+$('btnSalirSala').addEventListener('click', () => {
+  if (socket && salaActual?.codigo) {
+    socket.emit('salirSala', salaActual.codigo);
   }
-};
-
-$('salirSala').onclick = () => {
-  if (!salaActual || !socket) return;
-
-  socket.emit('salirSala', salaActual.codigo);
 
   salaActual = null;
-  $('salaActual').classList.add('hidden');
-  $('mensajeSala').textContent = 'Salió de la sala.';
-};
+  $('panelSalaActiva').classList.add('oculto');
+});
 
-await cargarUsuario();
+// LISTADO DE SALAS PÚBLICAS
+function dibujarSalas(salas) {
+  if (!Array.isArray(salas)) return;
 
-if (usuario) {
-  conectarServidor();
+  if (salas.length === 0) {
+    $('listaSalas').innerHTML = '<p class="subtitulo">No hay salas públicas disponibles.</p>';
+    return;
+  }
+
+  $('listaSalas').innerHTML = salas.map(sala => {
+    const cantidad = typeof sala.jugadores === 'number'
+      ? sala.jugadores
+      : Array.isArray(sala.jugadores)
+        ? sala.jugadores.length
+        : 0;
+
+    const maximos = Number(sala.jugadoresMaximos || 2);
+    const juego = sala.juego === 'chinchon' ? 'Chinchón' : 'Truco';
+
+    return `
+      <div style="border:1px solid #806a38;border-radius:9px;padding:14px;margin:12px 0;background:#14251b">
+        <h3 style="color:#d8b45c;margin-top:0">${escapar(juego)}</h3>
+        <p>Código: <strong>${escapar(sala.codigo)}</strong></p>
+        <p>Jugadores: ${escapar(cantidad)} / ${escapar(maximos)}</p>
+        <p>Entrada demostrativa: $${escapar(Number(sala.entrada || 0).toLocaleString('es-AR'))}</p>
+        <p>Puntos: ${escapar(sala.puntos || 15)}</p>
+        <button class="boton secundario" data-codigo="${escapar(sala.codigo)}">
+          UNIRME
+        </button>
+      </div>
+    `;
+  }).join('');
+
+  $('listaSalas').querySelectorAll('button[data-codigo]').forEach(boton => {
+    boton.addEventListener('click', () => {
+      $('codigoSala').value = boton.dataset.codigo;
+      $('formUnirseSala').requestSubmit();
+    });
+  });
+}
+
+// EVENTOS DEL SERVIDOR
+if (socket) {
+  socket.on('connect', () => {
+    if (usuarioActual) {
+      socket.emit('solicitarSalas');
+    }
+  });
+
+  socket.on('salasPublicas', salas => {
+    dibujarSalas(salas);
+  });
+
+  socket.on('actualizarSala', sala => {
+    if (salaActual && sala?.codigo === salaActual.codigo) {
+      salaActual = sala;
+      mostrarJugadores(sala);
+    }
+
+    if (sala && sala.privacidad === 'publica') {
+      socket.emit('solicitarSalas');
+    }
+  });
+
+  socket.on('connect_error', () => {
+    $('listaSalas').innerHTML =
+      '<p class="mensaje">No se pudo conectar con el servidor.</p>';
+  });
 }
 </script>
-
 </body>
 </html>
+
+    <p id="mensajeRegistro" class="mensaje"></p>
+
+    <span class="enlace" onclick="mostrarPantalla('pantallaInicio')">
+      Volver
+    </span>
+  </section>
