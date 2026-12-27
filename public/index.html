@@ -246,6 +246,7 @@ window.supabaseLAMESA = supabase;
   const zona = document.getElementById('lm-message');
 
   if (!user) return;
+  document.getElementById('lm-nickname').style.display = 'none';
 
   const { data: perfil } = await supabase
     .from('perfiles')
@@ -296,6 +297,7 @@ document.getElementById('lm-login').onclick = async () => {
 document.getElementById('lm-logout').onclick = async () => {
   const { error } = await supabase.auth.signOut();
   mensaje.textContent = error ? error.message : 'Sesión cerrada.';
+ document.getElementById('lm-nickname').style.display = 'block';
 };
  document.body.prepend(document.getElementById('acceso-lamesa'));
 </script>
