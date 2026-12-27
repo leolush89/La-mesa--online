@@ -353,6 +353,8 @@ function repartirCartas(sala) {
   sala.jugadores.forEach((jugador, indice) => {
     jugador.cartas = mazo.slice(indice * 3, indice * 3 + 3);
     jugador.cartasJugadas = [];
+    sala.bazaActual = [];
+sala.bazas = [0, 0];
   });
 
   sala.cartasJugadas = [];
