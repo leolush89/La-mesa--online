@@ -889,6 +889,46 @@
 
     // ABRIR SALA
     function abrirSala(sala) {
+      socket.on("partidaActualizada", datos => {
+  if (!datos) return;
+
+  $("puntosEquipo1").textContent = datos.puntos?.[0] ?? 0;
+  $("puntosEquipo2").textContent = datos.puntos?.[1] ?? 0;
+
+  $("turnoTruco").textContent = datos.esMiTurno
+    ? "ES SU TURNO: elija una carta."
+    : "Esperando al otro jugador...";
+
+  $("misCartas").innerHTML = "";
+
+  (datos.cartas || []).forEach((carta, indice) => {
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.textContent = `${carta.valor} de ${carta.palo}`;
+    boton.addEventListener("click", () => {
+      socket.emit("jugarCarta", {
+        codigo: datos.codigo,
+        indiceCarta: indice
+      }, respuesta => {
+        if (respuesta?.error) {
+          $("mensajeJuego").textContent = respuesta.error;
+        } else {
+          $("mensajeJuego").textContent = "";
+        }
+      });
+    });
+
+    $("misCartas").appendChild(boton);
+  });
+
+  $("cartasJugadas").innerHTML = "";
+
+  (datos.cartasJugadas || []).forEach(jugada => {
+    const carta = document.createElement("span");
+    carta.textContent = `${jugada.jugador}: ${jugada.carta.valor} de ${jugada.carta.palo}`;
+    $("cartasJugadas").appendChild(carta);
+  });
+});
       salaActual = sala;
 
       $("pantallaSala").classList.remove("oculto");
