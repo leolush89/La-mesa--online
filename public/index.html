@@ -1,369 +1,575 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>LA MESA</title>
-<script src="/socket.io/socket.io.js"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#102b20;color:#f5e9c9;font-family:Arial,sans-serif}
-header{text-align:center;padding:25px 12px;background:#091c15;border-bottom:2px solid #c9a34b}
-.logo{font-family:Georgia,serif;font-size:38px;color:#e5c16c;letter-spacing:5px}
-header p{margin:7px 0 0;color:#d8cba9}
-main{max-width:620px;margin:auto;padding:18px}
-.panel{background:#193c2c;border:1px solid #94763b;border-radius:13px;padding:17px;margin-bottom:17px}
-h2{color:#e5c16c;font-family:Georgia,serif;margin:0 0 15px}
-label{display:block;margin:13px 0 6px;font-size:14px;color:#e8d9b5}
-input,select{width:100%;padding:12px;border-radius:7px;border:1px solid #b59a5c;background:#f5edda;color:#18291e;font-size:16px}
-button{width:100%;padding:14px;border:0;border-radius:8px;background:#d5ad55;color:#17271d;font-size:16px;font-weight:bold;margin-top:15px}
-.secondary{background:#294e3b;color:#f4e6c3;border:1px solid #b99b55}
-.check{display:flex;align-items:center;gap:9px}
-.check input{width:auto}
-.small{font-size:12px;color:#c8bea1;line-height:1.5}
-.room{border:1px solid #8c7543;padding:12px;border-radius:8px;margin-top:10px;background:#102d20}
-.hidden{display:none}
-#estado{padding:12px;text-align:center;color:#e8c66f}
+body{margin:0;background:#102c20;color:#fff;font-family:Arial,sans-serif}
+header{text-align:center;padding:25px 12px;background:#0a2017;border-bottom:2px solid #c9a44c}
+h1{margin:0;color:#e2bd62;font-size:36px;letter-spacing:4px}
+header p{color:#ddd;margin:8px 0 0}
+main{max-width:850px;margin:auto;padding:16px}
+.panel{background:#194632;border:1px solid #c9a44c;border-radius:13px;padding:18px;margin:16px 0}
+h2{color:#e2bd62;margin-top:0}
+h3{color:#e2bd62}
+input,select{width:100%;padding:12px;margin:6px 0 12px;border-radius:7px;border:1px solid #aaa;font-size:16px}
+button{padding:12px 16px;border:0;border-radius:7px;background:#c9a44c;color:#17251c;font-weight:bold;font-size:15px;cursor:pointer;margin:5px 3px}
+button.secondary{background:#e8e8e8}
+button.danger{background:#a83d35;color:white}
+button:disabled{opacity:.5}
+.hidden{display:none!important}
+.muted{color:#d4ded7;font-size:14px}
+.message{padding:10px 0;color:#f4d783;overflow-wrap:anywhere}
+.room{border:1px solid #c9a44c;border-radius:9px;padding:13px;margin:10px 0;background:#103522}
+.room strong{color:#f1d17c}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1;min-width:130px}
+.tag{display:inline-block;background:#c9a44c;color:#17251c;padding:4px 8px;border-radius:5px;font-size:12px;font-weight:bold}
+footer{text-align:center;padding:20px;color:#aaa;font-size:12px}
 </style>
 </head>
+
 <body>
 <header>
-<div class="logo">LA MESA</div>
+<h1>LA MESA</h1>
 <p>Tu lugar está en la mesa</p>
 </header>
+
 <main>
-<section class="panel">
-<h2>Bienvenido a la mesa</h2>
-<label>Su nickname</label>
-<input id="nickname" maxlength="20" placeholder="Cómo quiere aparecer">
+
+<section class="panel" id="acceso">
+<h2>Bienvenido a LA MESA</h2>
+
+<div id="formularioAcceso">
+<h3>Crear cuenta</h3>
+<input id="nickname" maxlength="20" placeholder="Elija su nickname">
+<input id="correo" type="email" placeholder="Correo electrónico">
+<input id="clave" type="password" placeholder="Contraseña">
+
+<button id="crearCuenta">Crear cuenta</button>
+
+<hr>
+
+<h3>Ya tengo una cuenta</h3>
+<button class="secondary" id="iniciarSesion">Iniciar sesión</button>
+<button class="secondary" id="recuperarClave">Recuperar contraseña</button>
+</div>
+
+<div id="sesionActiva" class="hidden">
+<h3 id="bienvenida"></h3>
+<p class="muted">Su cuenta está conectada.</p>
+<button class="danger" id="cerrarSesion">Cerrar sesión</button>
+</div>
+
+<div class="message" id="mensajeAcceso"></div>
 </section>
+
+<section id="zonaJuego">
+
 <section class="panel">
 <h2>Crear una sala</h2>
+
 <label>Juego</label>
 <select id="juego">
-<option value="truco">Truco</option>
-<option value="chinchon">Chinchón</option>
+<option value="Truco">Truco</option>
+<option value="Chinchón">Chinchón</option>
 </select>
+
 <label>Tipo de sala</label>
 <select id="privacidad">
-<option value="privada">Privada (con invitación)</option>
-<option value="publica">Pública (para todos)</option>
+<option value="publica">Pública: cualquiera puede entrar</option>
+<option value="privada">Privada: solamente por invitación</option>
 </select>
+
 <label>Cantidad de jugadores</label>
 <select id="jugadores">
 <option value="2">2 jugadores</option>
 <option value="4">4 jugadores</option>
 </select>
-<label>Puntos para ganar</label>
+
+<label>Puntaje</label>
 <select id="puntos">
 <option value="15">15 puntos</option>
 <option value="30">30 puntos</option>
 </select>
 
-<label>Entrada por jugador (ficticia)</label>
-<input id="entrada" type="number" min="0" placeholder="Ejemplo: 2000">
+<label>Flor</label>
+<select id="flor">
+<option value="true">Con flor</option>
+<option value="false">Sin flor</option>
+</select>
 
-<div class="check">
-<input id="flor" type="checkbox">
-<label for="flor">Jugar con flor</label>
-</div>
+<label>Modalidad</label>
+<select id="torneo">
+<option value="false">Partida única</option>
+<option value="true">Torneo</option>
+</select>
 
-<div class="check">
-<input id="torneo" type="checkbox">
-<label for="torneo">Modalidad torneo</label>
-</div>
+<label>Entrada ficticia por jugador ($)</label>
+<input id="entrada" type="number" min="0" value="0">
 
-<p class="small">Los importes son ficticios. No se realizan cobros ni pagos reales.</p>
-<button onclick="crearSala()">CREAR MI MESA</button>
+<p class="muted">El pozo mostrado es una simulación. No se realizan cobros ni pagos reales.</p>
+
+<button id="crearSala">Crear sala</button>
+<div class="message" id="mensajeSala"></div>
 </section>
 
 <section class="panel">
-<h2>Entrar a una sala privada</h2>
-<label>Código de invitación</label>
-<input id="codigo" placeholder="Ejemplo: A1B2C3">
-<button class="secondary" onclick="unirseSala()">ENTRAR CON CÓDIGO</button>
+<h2>Salas públicas disponibles</h2>
+<p class="muted">Seleccione una sala para intentar ingresar.</p>
+<div id="listaSalas">
+<p class="muted">Conectando con el servidor...</p>
+</div>
 </section>
 
 <section class="panel">
-<h2>Mesas públicas</h2>
-<div id="salas">Cargando mesas...</div>
+<h2>Ingresar con código</h2>
+<input id="codigoSala" placeholder="Código de la sala">
+<button id="unirseCodigo">Ingresar a la sala</button>
+<div class="message" id="mensajeCodigo"></div>
 </section>
 
-<section class="panel hidden" id="miSala">
-<h2>Su mesa</h2>
+<section class="panel hidden" id="salaActual">
+<h2>Su sala</h2>
 <div id="datosSala"></div>
-<button class="secondary" onclick="copiarCodigo()">COPIAR CÓDIGO</button>
-<button class="secondary" onclick="salirSala()">SALIR DE LA MESA</button>
+<button class="secondary" id="copiarCodigo">Copiar código</button>
+<button class="danger" id="salirSala">Salir de la sala</button>
 </section>
 
-<div id="estado">Conectando con LA MESA...</div>
+</section>
 </main>
-<script>
-const socket = io();
-let salaActual = null;
 
-socket.on("connect", () => {
- document.getElementById("estado").textContent = "Conectado a LA MESA";
-});
+<footer>
+LA MESA · Tu lugar está en la mesa
+</footer>
 
-socket.on("disconnect", () => {
- document.getElementById("estado").textContent = "Reconectando...";
-});
-
-function nickname(){
- return document.getElementById("nickname").value.trim() || "Jugador";
-}
-
-function crearSala(){
- const datos = {
-  nickname: nickname(),
-  juego: document.getElementById("juego").value,
-  privacidad: document.getElementById("privacidad").value,
-  jugadores: document.getElementById("jugadores").value,
-  puntos: document.getElementById("puntos").value,
-  entrada: document.getElementById("entrada").value,
-  flor: document.getElementById("flor").checked,
-  torneo: document.getElementById("torneo").checked
- };
-
- if(datos.torneo && datos.jugadores !== "4"){
-  alert("El torneo requiere 4 participantes.");
-  return;
- }
-
- socket.emit("crearSala", datos, resultado => {
-  if(!resultado.ok) return alert(resultado.mensaje);
-  mostrarSala(resultado.sala);
- });
-}
-
-function unirseSala(){
- const codigo = document.getElementById("codigo").value.trim();
- if(!codigo) return alert("Ingrese el código.");
-
- socket.emit("unirseSala", {
-  codigo: codigo,
-  nickname: nickname()
- }, resultado => {
-  if(!resultado.ok) return alert(resultado.mensaje);
-  mostrarSala(resultado.sala);
- });
-}
-
-function mostrarSala(sala){
- salaActual = sala;
- document.getElementById("miSala").classList.remove("hidden");
-
- const pozo = sala.entrada * sala.jugadoresMaximos;
-
- document.getElementById("datosSala").innerHTML = `
- <p><b>Código:</b> ${sala.codigo}</p>
- <p><b>Juego:</b> ${sala.juego}</p>
- <p><b>Jugadores:</b> ${sala.jugadores.length}/${sala.jugadoresMaximos}</p>
- <p><b>Puntos:</b> ${sala.puntos}</p>
- <p><b>Flor:</b> ${sala.flor ? "Sí" : "No"}</p>
- <p><b>Entrada ficticia:</b> $${sala.entrada}</p>
- <p><b>Pozo ficticio:</b> $${pozo}</p>
- <p><b>Participantes:</b></p>
- <ul>${sala.jugadores.map(j => `<li>${escapar(j.nickname)}</li>`).join("")}</ul>
- <p>${sala.jugadores.length === sala.jugadoresMaximos ? "Mesa completa." : "Esperando jugadores..."}</p>
- `;
-}
-
-function escapar(texto){
- return String(texto).replace(/[&<>"']/g, letra => ({
-  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
- }[letra]));
-}
-
-socket.on("actualizarSala", mostrarSala);
-
-socket.on("salasPublicas", salas => {
- const contenedor = document.getElementById("salas");
-
- if(!salas.length){
-  contenedor.innerHTML = "<p>No hay mesas públicas disponibles.</p>";
-  return;
- }
-
- contenedor.innerHTML = salas.map(s => `
- <div class="room">
- <b>${escapar(s.juego.toUpperCase())}</b>
- <p>${s.jugadores}/${s.jugadoresMaximos} jugadores</p>
- <p>Entrada ficticia: $${s.entrada}</p>
- <p>${s.puntos} puntos · Flor: ${s.flor ? "Sí" : "No"}</p>
- <button onclick="entrarPublica('${s.codigo}')">ENTRAR</button>
- </div>
- `).join("");
-});
-
-function entrarPublica(codigo){
- document.getElementById("codigo").value = codigo;
- unirseSala();
-}
-
-function copiarCodigo(){
- if(!salaActual) return;
- navigator.clipboard.writeText(salaActual.codigo)
- .then(() => alert("Código copiado: " + salaActual.codigo))
- .catch(() => alert("Código: " + salaActual.codigo));
-}
-
-function salirSala(){
- if(!salaActual) return;
- socket.emit("salirSala", salaActual.codigo);
- salaActual = null;
- document.getElementById("miSala").classList.add("hidden");
-}
-</script>
- 
-<section id="acceso-lamesa" style="max-width:420px;margin:30px auto;padding:22px;background:#123b2b;color:white;border:1px solid #c9a44c;border-radius:14px;font-family:Arial">
-  <h2 style="text-align:center;color:#e2bd62">LA MESA</h2>
-  <h3>Crear cuenta o ingresar</h3>
-
-  <input id="lm-nickname" placeholder="Su nickname" style="width:100%;padding:12px;margin:6px 0;box-sizing:border-box">
-  <input id="lm-email" type="email" placeholder="Correo electrónico" style="width:100%;padding:12px;margin:6px 0;box-sizing:border-box">
-  <input id="lm-password" type="password" placeholder="Contraseña" style="width:100%;padding:12px;margin:6px 0;box-sizing:border-box">
-
-  <button id="lm-register" style="width:100%;padding:12px;margin:6px 0;background:#c9a44c;color:#17251c;border:0;border-radius:7px">Crear cuenta</button>
-  <button id="lm-login" style="width:100%;padding:12px;margin:6px 0;background:#eee;color:#17251c;border:0;border-radius:7px">Iniciar sesión</button>
-  <button id="lm-logout" style="width:100%;padding:12px;margin:6px 0;background:#555;color:white;border:0;border-radius:7px">Cerrar sesión</button>
-
-  <p id="lm-message" style="font-size:14px"></p>
-</section>
+<script src="/socket.io/socket.io.js"></script>
 
 <script type="module">
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { createClient } from
+'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
 const supabase = createClient(
-  'https://xogrfqiroyyuimklgqii.supabase.co',
-  'sb_publishable_m5pPL7eRAw0lGP1YhMfFFw_JL20I09z'
+'https://xogrfqiroyyuimklgqii.supabase.co',
+'sb_publishable_m5pPL7eRAw0lGP1YhMfFFw_JL20I09z'
 );
 
 window.supabaseLAMESA = supabase;
- async function mostrarJugador() {
-  const { data: { user } } = await supabase.auth.getUser();
-  const zona = document.getElementById('lm-message');
 
-  if (!user) return;
-  document.getElementById('lm-nickname').style.display = 'none';
+const $ = id => document.getElementById(id);
+
+let usuario = null;
+let nicknameActual = '';
+let salaActual = null;
+let socket = null;
+
+const mensajeAcceso = $('mensajeAcceso');
+
+function mostrarAcceso(conectado) {
+  $('formularioAcceso').classList.toggle('hidden', conectado);
+  $('sesionActiva').classList.toggle('hidden', !conectado);
+  $('zonaJuego').classList.remove('hidden');
+
+  if (conectado) {
+    $('bienvenida').textContent =
+      'Bienvenido a LA MESA, ' + nicknameActual;
+  }
+}
+
+async function cargarUsuario() {
+  const { data, error } = await supabase.auth.getUser();
+
+  if (error || !data.user) {
+    usuario = null;
+    nicknameActual = '';
+    mostrarAcceso(false);
+    return;
+  }
+
+  usuario = data.user;
 
   const { data: perfil } = await supabase
     .from('perfiles')
     .select('nickname')
-    .eq('id', user.id)
-    .single();
+    .eq('id', usuario.id)
+    .maybeSingle();
 
-  if (perfil) {
-    zona.textContent = 'Bienvenido a LA MESA, ' + perfil.nickname;
-  }
+  nicknameActual =
+    perfil?.nickname ||
+    usuario.user_metadata?.nickname ||
+    'Jugador';
+
+  mostrarAcceso(true);
 }
 
-mostrarJugador();
-
-supabase.auth.onAuthStateChange(() => {
-  setTimeout(mostrarJugador, 0);
-});
-
-const mensaje = document.getElementById('lm-message');
- const campoNickname = document.getElementById('lm-nickname');
-const botonRegistro = document.getElementById('lm-register');
-
-async function actualizarPantalla() {
-  const { data: { user } } = await supabase.auth.getUser();
-
-  campoNickname.style.display = user ? 'none' : 'block';
-  botonRegistro.style.display = user ? 'none' : 'block';
-
-  if (user) {
-    const { data: perfil } = await supabase
-      .from('perfiles')
-      .select('nickname')
-      .eq('id', user.id)
-      .single();
-
-    mensaje.textContent = perfil
-      ? 'Bienvenido a LA MESA, ' + perfil.nickname
-      : 'Bienvenido a LA MESA';
-  }
-}
-
-actualizarPantalla();
- supabase.auth.onAuthStateChange(() => {
-  setTimeout(actualizarPantalla, 0);
-});
-
-document.getElementById('lm-register').onclick = async () => {
-  const nickname = document.getElementById('lm-nickname').value.trim();
-  const email = document.getElementById('lm-email').value.trim();
-  const password = document.getElementById('lm-password').value;
+$('crearCuenta').onclick = async () => {
+  const nickname = $('nickname').value.trim();
+  const email = $('correo').value.trim();
+  const password = $('clave').value;
 
   if (!nickname || !email || !password) {
-    mensaje.textContent = 'Complete nickname, correo y contraseña.';
+    mensajeAcceso.textContent =
+      'Complete nickname, correo y contraseña.';
     return;
   }
 
-  const { error } = await supabase.auth.signUp({
+  if (nickname.length > 20) {
+    mensajeAcceso.textContent =
+      'El nickname puede tener hasta 20 caracteres.';
+    return;
+  }
+
+  if (password.length < 8) {
+    mensajeAcceso.textContent =
+      'La contraseña debe tener al menos 8 caracteres.';
+    return;
+  }
+
+  const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { data: { nickname } }
+    options: {
+      data: { nickname }
+    }
   });
 
-  mensaje.textContent = error ? error.message : 'Registro realizado. Revise su correo si se solicita confirmación.';
-};
-
-document.getElementById('lm-login').onclick = async () => {
-  const email = document.getElementById('lm-email').value.trim();
-  const password = document.getElementById('lm-password').value;
-
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-  mensaje.textContent = error ? error.message : 'Sesión iniciada correctamente.';
-};
-
-document.getElementById('lm-logout').onclick = async () => {
-  const { error } = await supabase.auth.signOut();
-  mensaje.textContent = error ? error.message : 'Sesión cerrada.';
- document.getElementById('lm-nickname').style.display = 'block';
-};
- document.body.prepend(document.getElementById('acceso-lamesa'));
- async function actualizarAccesoFinal() {
-  const { data: { session } } = await supabase.auth.getSession();
-
-  const nickname = document.getElementById('lm-nickname');
-  const registro = document.getElementById('lm-register');
-  const ingreso = document.getElementById('lm-login');
-  const salida = document.getElementById('lm-logout');
-  const mensaje = document.getElementById('lm-message');
-
-  if (session) {
-    nickname.style.display = 'none';
-    registro.style.display = 'none';
-    ingreso.style.display = 'none';
-    salida.style.display = 'block';
-
-    const { data: perfil } = await supabase
-      .from('perfiles')
-      .select('nickname')
-      .eq('id', session.user.id)
-      .single();
-
-    mensaje.textContent = perfil
-      ? 'Bienvenido a LA MESA, ' + perfil.nickname
-      : 'Bienvenido a LA MESA';
-  } else {
-    nickname.style.display = 'block';
-    registro.style.display = 'block';
-    ingreso.style.display = 'block';
-    salida.style.display = 'none';
-    mensaje.textContent = 'Bienvenido a LA MESA';
+  if (error) {
+    mensajeAcceso.textContent = error.message;
+    return;
   }
+
+  if (data.session) {
+    await cargarUsuario();
+    conectarServidor();
+    mensajeAcceso.textContent = 'Cuenta creada correctamente.';
+  } else {
+    mensajeAcceso.textContent =
+      'Registro realizado. Revise su correo y confirme la cuenta.';
+  }
+};
+
+$('iniciarSesion').onclick = async () => {
+  const email = $('correo').value.trim();
+  const password = $('clave').value;
+
+  if (!email || !password) {
+    mensajeAcceso.textContent =
+      'Ingrese su correo y contraseña.';
+    return;
+  }
+
+  const { error } = await supabase.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if (error) {
+    mensajeAcceso.textContent = error.message;
+    return;
+  }
+
+  await cargarUsuario();
+  conectarServidor();
+  mensajeAcceso.textContent = 'Sesión iniciada correctamente.';
+};
+
+$('recuperarClave').onclick = async () => {
+  const email = $('correo').value.trim();
+
+  if (!email) {
+    mensajeAcceso.textContent =
+      'Primero escriba su correo electrónico.';
+    return;
+  }
+
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: 'https://la-mesa-online-leo.onrender.com/'
+  });
+
+  mensajeAcceso.textContent = error
+    ? error.message
+    : 'Revise su correo para recuperar la contraseña.';
+};
+
+$('cerrarSesion').onclick = async () => {
+  if (socket) {
+    socket.disconnect();
+    socket = null;
+  }
+
+  await supabase.auth.signOut();
+
+  usuario = null;
+  nicknameActual = '';
+  salaActual = null;
+
+  $('salaActual').classList.add('hidden');
+  await cargarUsuario();
+
+  mensajeAcceso.textContent = 'Sesión cerrada.';
+};
+
+supabase.auth.onAuthStateChange((event, session) => {
+  setTimeout(async () => {
+    await cargarUsuario();
+
+    if (session) {
+      conectarServidor();
+    } else if (socket) {
+      socket.disconnect();
+      socket = null;
+    }
+  }, 0);
+});
+
+function conectarServidor() {
+  if (socket && socket.connected) return;
+
+  if (typeof io === 'undefined') {
+    $('mensajeSala').textContent =
+      'No se pudo conectar con el servidor de salas.';
+    return;
+  }
+
+  socket = io();
+
+  socket.on('connect', () => {
+    $('mensajeSala').textContent =
+      'Conectado al servidor de LA MESA.';
+  });
+
+  socket.on('connect_error', () => {
+    $('mensajeSala').textContent =
+      'No se pudo conectar. Intente nuevamente.';
+  });
+
+  socket.on('salasPublicas', salas => {
+    mostrarSalas(salas || []);
+  });
+
+  socket.on('actualizarSala', sala => {
+    if (sala) {
+      salaActual = sala;
+      mostrarSala(sala);
+    }
+  });
 }
 
-await actualizarAccesoFinal();
+function mostrarSalas(salas) {
+  const lista = $('listaSalas');
+  lista.innerHTML = '';
 
-supabase.auth.onAuthStateChange(() => {
-  setTimeout(actualizarAccesoFinal, 0);
-});
+  if (!salas.length) {
+    lista.textContent = 'No hay salas públicas disponibles.';
+    return;
+  }
+
+  salas.forEach(sala => {
+    const tarjeta = document.createElement('div');
+    tarjeta.className = 'room';
+
+    const titulo = document.createElement('strong');
+    titulo.textContent = sala.juego || 'Partida';
+
+    const detalle = document.createElement('p');
+    detalle.textContent =
+      'Código: ' + sala.codigo +
+      ' · Jugadores: ' + (sala.jugadores?.length || 0) +
+      '/' + sala.jugadoresMaximos +
+      ' · Entrada ficticia: $' + sala.entrada +
+      ' · Puntos: ' + sala.puntos +
+      ' · Flor: ' + (sala.flor ? 'Sí' : 'No');
+
+    const boton = document.createElement('button');
+    boton.textContent = 'Entrar';
+    boton.onclick = () => unirse(sala.codigo);
+
+    tarjeta.append(titulo, detalle, boton);
+    lista.appendChild(tarjeta);
+  });
+}
+
+function crearSala() {
+  if (!usuario) {
+    $('mensajeSala').textContent =
+      'Primero debe iniciar sesión.';
+    return;
+  }
+
+  if (!socket || !socket.connected) {
+    $('mensajeSala').textContent =
+      'El servidor no está conectado.';
+    return;
+  }
+
+  const entrada = Number($('entrada').value);
+
+  if (!Number.isFinite(entrada) || entrada < 0) {
+    $('mensajeSala').textContent =
+      'Ingrese una entrada válida.';
+    return;
+  }
+
+  const datos = {
+    nickname: nicknameActual,
+    juego: $('juego').value,
+    privacidad: $('privacidad').value,
+    jugadores: Number($('jugadores').value),
+    jugadoresMaximos: Number($('jugadores').value),
+    puntos: Number($('puntos').value),
+    entrada,
+    flor: $('flor').value === 'true',
+    torneo: $('torneo').value === 'true'
+  };
+
+  $('mensajeSala').textContent = 'Creando sala...';
+
+  socket.emit('crearSala', datos, respuesta => {
+    if (!respuesta) {
+      $('mensajeSala').textContent =
+        'El servidor no devolvió una respuesta.';
+      return;
+    }
+
+    if (respuesta.error) {
+      $('mensajeSala').textContent = respuesta.error;
+      return;
+    }
+
+    const sala = respuesta.sala || respuesta;
+
+    if (sala.codigo) {
+      salaActual = sala;
+      mostrarSala(sala);
+      $('mensajeSala').textContent = 'Sala creada correctamente.';
+    } else {
+      $('mensajeSala').textContent =
+        'Respuesta recibida. Revise el listado de salas.';
+    }
+  });
+}
+
+function unirse(codigo) {
+  if (!usuario) {
+    $('mensajeCodigo').textContent =
+      'Primero debe iniciar sesión.';
+    return;
+  }
+
+  if (!socket || !socket.connected) {
+    $('mensajeCodigo').textContent =
+      'No hay conexión con el servidor.';
+    return;
+  }
+
+  socket.emit('unirseSala', {
+    codigo: String(codigo).trim().toUpperCase(),
+    nickname: nicknameActual
+  }, respuesta => {
+    if (!respuesta) {
+      $('mensajeCodigo').textContent =
+        'El servidor no devolvió una respuesta.';
+      return;
+    }
+
+    if (respuesta.error) {
+      $('mensajeCodigo').textContent = respuesta.error;
+      return;
+    }
+
+    const sala = respuesta.sala || respuesta;
+
+    if (sala.codigo) {
+      salaActual = sala;
+      mostrarSala(sala);
+      $('mensajeCodigo').textContent = 'Se unió a la sala.';
+    }
+  });
+}
+
+function mostrarSala(sala) {
+  $('salaActual').classList.remove('hidden');
+
+  const pozo = Number(sala.entrada || 0) *
+    Number(sala.jugadoresMaximos || 0);
+
+  const datos = $('datosSala');
+  datos.innerHTML = '';
+
+  const lineas = [
+    ['Código', sala.codigo],
+    ['Juego', sala.juego],
+    ['Jugadores', (sala.jugadores || []).length + '/' + sala.jugadoresMaximos],
+    ['Puntos', sala.puntos],
+    ['Flor', sala.flor ? 'Con flor' : 'Sin flor'],
+    ['Entrada ficticia', '$' + sala.entrada],
+    ['Pozo ficticio', '$' + pozo],
+    ['Modalidad', sala.torneo ? 'Torneo' : 'Partida única']
+  ];
+
+  lineas.forEach(([titulo, valor]) => {
+    const p = document.createElement('p');
+    const fuerte = document.createElement('strong');
+    fuerte.textContent = titulo + ': ';
+    p.append(fuerte, document.createTextNode(String(valor ?? '')));
+    datos.appendChild(p);
+  });
+
+  const subtitulo = document.createElement('h3');
+  subtitulo.textContent = 'Participantes';
+  datos.appendChild(subtitulo);
+
+  (sala.jugadores || []).forEach(jugador => {
+    const p = document.createElement('p');
+    p.textContent = '• ' + (jugador.nickname || 'Jugador');
+    datos.appendChild(p);
+  });
+}
+
+$('crearSala').onclick = crearSala;
+
+$('unirseCodigo').onclick = () => {
+  const codigo = $('codigoSala').value.trim();
+
+  if (!codigo) {
+    $('mensajeCodigo').textContent =
+      'Escriba el código de la sala.';
+    return;
+  }
+
+  unirse(codigo);
+};
+
+$('copiarCodigo').onclick = async () => {
+  if (!salaActual?.codigo) return;
+
+  try {
+    await navigator.clipboard.writeText(salaActual.codigo);
+    $('mensajeCodigo').textContent = 'Código copiado.';
+  } catch {
+    $('mensajeCodigo').textContent =
+      'Código de sala: ' + salaActual.codigo;
+  }
+};
+
+$('salirSala').onclick = () => {
+  if (!salaActual || !socket) return;
+
+  socket.emit('salirSala', salaActual.codigo);
+
+  salaActual = null;
+  $('salaActual').classList.add('hidden');
+  $('mensajeSala').textContent = 'Salió de la sala.';
+};
+
+await cargarUsuario();
+
+if (usuario) {
+  conectarServidor();
+}
 </script>
 
 </body>
