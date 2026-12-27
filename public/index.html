@@ -916,6 +916,14 @@
         } else {
           $("mensajeJuego").textContent = "";
         }
+        if (datos.estado === "Finalizada") {
+  $("turnoTruco").textContent = "PARTIDA FINALIZADA";
+  $("btnNuevaMano").classList.add("oculto");
+  $("mensajeJuego").textContent =
+    datos.puntos[0] > datos.puntos[1]
+      ? "¡Ganó el equipo 1!"
+      : "¡Ganó el equipo 2!";
+        }
       });
     });
 
