@@ -531,18 +531,118 @@ if (
 
 
   enviarEstadoPartida(sala);
+function enviarEstadoPartida(sala) {
+  sala.jugadores.forEach((jugador, indice) => {
+    io.to(jugador.id).emit("partidaActualizada", {
+      codigo: sala.codigo,
+      estado: sala.estado,
+      turno: sala.turno,
+      ronda: sala.ronda,
+      mano: sala.mano,
+      bazas: sala.bazas,
+      puntos: sala.marcador || [0, 0],
+      metaPuntos: sala.puntos,
+      cartas: jugador.cartas || [],
+      cartasJugadas: sala.cartasJugadas || [],
+      esMiTurno: sala.turno === indice
+    });
+  });
+}
 
-  return { ok: true };
-  }
+function iniciarPartidaTruco(sala) {
   if (sala.juego !== "truco") return;
   if (sala.jugadores.length !== sala.jugadoresMaximos) return;
 
   repartirCartas(sala);
   enviarEstadoPartida(sala);
-
   actualizarSala(sala);
 
   console.log("Partida de truco iniciada:", sala.codigo);
+}
+
+function jugarCartaTruco(sala, socket, indiceCarta) {
+  if (sala.estado !== "Jugando") {
+    return { error: "La mano terminó. Espere la siguiente." };
+  }
+
+  const indiceJugador = sala.jugadores.findIndex(
+    jugador => jugador.id === socket.id
+  );
+
+  if (indiceJugador === -1) {
+    return { error: "Usted no está en esta sala." };
+  }
+
+  if (indiceJugador !== sala.turno) {
+    return { error: "No es su turno." };
+  }
+
+  const jugador = sala.jugadores[indiceJugador];
+
+  if (
+    !Number.isInteger(indiceCarta) ||
+    indiceCarta < 0 ||
+    indiceCarta >= jugador.cartas.length
+  ) {
+    return { error: "Carta inválida." };
+  }
+
+  const carta = jugador.cartas.splice(indiceCarta, 1)[0];
+
+  const jugada = {
+    jugador: jugador.nickname,
+    indiceJugador,
+    carta
+  };
+
+  sala.bazaActual.push(jugada);
+
+  sala.cartasJugadas.push({
+    jugador: jugador.nickname,
+    carta
+  });
+
+  jugador.cartasJugadas.push(carta);
+
+  if (sala.bazaActual.length === sala.jugadores.length) {
+    const ganador = resolverBazaTruco(sala);
+
+    if (ganador !== null && ganador !== -1) {
+      sala.bazas[ganador]++;
+      sala.turno = ganador;
+    } else {
+      sala.turno = sala.mano;
+    }
+
+    sala.bazaActual = [];
+    sala.ronda++;
+
+    if (
+      sala.bazas[0] >= 2 ||
+      sala.bazas[1] >= 2 ||
+      sala.ronda > 3
+    ) {
+      let ganadorMano;
+
+      if (sala.bazas[0] > sala.bazas[1]) {
+        ganadorMano = 0;
+      } else if (sala.bazas[1] > sala.bazas[0]) {
+        ganadorMano = 1;
+      } else {
+        ganadorMano = sala.mano;
+      }
+
+      sala.marcador[ganadorMano] += sala.apuestaTruco;
+      sala.estado = "Esperando nueva mano";
+    }
+  } else {
+    sala.turno = (sala.turno + 1) % sala.jugadores.length;
+  }
+
+  enviarEstadoPartida(sala);
+  actualizarSala(sala);
+
+  return { ok: true };
 }
 
 // ======================================
