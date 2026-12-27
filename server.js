@@ -437,7 +437,7 @@ function resolverBazaTruco(sala) {
     }
   }
 
-  if (empate) return -1;
+  if (empate) return equipoJugador(sala.mano, sala.jugadores.length);
 
   return equipoJugador(ganador.indiceJugador, sala.jugadores.length);
 }
