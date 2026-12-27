@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LA MESA</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#103d2e;color:#f7edcf;font-family:Georgia,serif}
+main{max-width:650px;margin:auto;padding:25px 16px}
+header{text-align:center;padding:25px;border-bottom:1px solid #d6b76c}
+header h1{font-size:42px;letter-spacing:5px;color:#d6b76c}
+.panel{background:#f5edda;color:#263328;padding:22px;border:3px solid #d6b76c;border-radius:14px;margin-top:25px}
+h2{color:#174b37}
+label{display:block;margin:15px 0 6px;font-weight:bold}
+input,select{width:100%;padding:14px;border:1px solid #aaa;border-radius:7px;font-size:16px}
+button{padding:14px;background:#174b37;color:white;border:0;border-radius:7px;margin-top:12px;width:100%;font-size:16px}
+.secondary{background:#96702f}
+.status{background:#e7dfca;padding:14px;border-radius:8px;margin-top:15px}
+.code{font-size:32px;font-weight:bold;letter-spacing:5px;color:#174b37}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div style="font-size:38px">♠</div>
+<h1>LA MESA</h1>
+<p>TU LUGAR ESTÁ EN LA MESA</p>
+Juegos de cartas argentinos
+</header>
+<section class="panel" id="home">
+<h2>Bienvenido a la mesa</h2>
+<p>Elegí tu apodo y prepará una partida.</p>
+
+<label>Tu apodo</label>
+<input id="nick" maxlength="18" placeholder="Ejemplo: El Zurdo">
+
+<label>Elegí el juego</label>
+<select id="game">
+<option value="truco">Truco</option>
+<option value="chinchon">Chinchón</option>
+</select>
+
+<button id="create">CREAR UNA MESA</button>
+
+<hr>
+
+<h2>Unirse a una mesa</h2>
+<label>Código de mesa</label>
+<input id="room" maxlength="6" placeholder="ABC123">
+
+<button class="secondary" id="join">UNIRME A LA MESA</button>
+
+<div class="status" id="message">
+Ingrese su apodo para comenzar.
+</div>
+</section>
+
+<section class="panel hidden" id="lobby">
+<h2>Su mesa está creada</h2>
+<p>Comparta este código con su contrincante:</p>
+<div class="code" id="code"></div>
+<p id="players"></p>
+<div class="status" id="lobbyStatus">
+Esperando al segundo jugador...
+</div>
+<button class="secondary" id="back">VOLVER</button>
+</section>
+<footer style="text-align:center;margin:25px;font:12px Arial;color:#e4d8b9">
+LA MESA · UNA RONDA MÁS Y NOS VAMOS
+<br>
+VERSIÓN DE PRUEBA · SIN DINERO REAL
+</footer>
+</main>
+
+<script src="/socket.io/socket.io.js"></script>
+
+<script>
+const socket=io();
+const $=id=>document.getElementById(id);
+let currentCode=null;
+
+function nickname(){
+return $('nick').value.trim()||'Jugador';
+}
+
+function showRoom(data){
+currentCode=data.code;
+$('home').classList.add('hidden');
+$('lobby').classList.remove('hidden');
+$('code').textContent=data.code;
+updateRoom(data.room||data);
+}
+
+function updateRoom(room){
+$('players').textContent='Jugadores: '+room.players.join(' · ');
+$('lobbyStatus').textContent=room.waiting
+?'Esperando al segundo jugador...'
+:'¡Los dos jugadores están conectados!';
+}
+
+$('create').onclick=()=>{
+socket.emit('createRoom',{
+nickname:nickname(),
+game:$('game').value
+},res=>{
+if(!res.ok)return;
+showRoom(res);
+});
+};
+
+$('join').onclick=()=>{
+const code=$('room').value.trim().toUpperCase();
+if(!code)return;
+socket.emit('joinRoom',{
+code,
+nickname:nickname()
+},res=>{
+if(!res.ok){
+$('message').textContent=res.error;
+return;
+}
+showRoom({code,room:res.room});
+});
+};
+
+socket.on('roomUpdate',room=>{
+if(currentCode===room.code)updateRoom(room);
+});
+
+$('back').onclick=()=>{
+if(currentCode)socket.emit('leaveRoom',{code:currentCode});
+currentCode=null;
+$('lobby').classList.add('hidden');
+$('home').classList.remove('hidden');
+};
+</script>
+</body>
+</html>
