@@ -272,6 +272,126 @@ function abandonarSala(socket) {
 }
 
 // ======================================
+// MOTOR DEL TRUCO ARGENTINO
+// ======================================
+
+function crearMazoTruco() {
+  const palos = ["espada", "basto", "oro", "copa"];
+  const valores = [1, 2, 3, 4, 5, 6, 7, 10, 11, 12];
+  const mazo = [];
+
+  for (const palo of palos) {
+    for (const valor of valores) {
+      mazo.push({ valor, palo });
+    }
+  }
+
+  return mazo;
+}
+
+function fuerzaCarta(carta) {
+  const clave = `${carta.valor}-${carta.palo}`;
+
+  const orden = [
+    "1-espada",
+    "1-basto",
+    "7-espada",
+    "7-oro",
+    "3-espada",
+    "3-basto",
+    "3-oro",
+    "3-copa",
+    "2-espada",
+    "2-basto",
+    "2-oro",
+    "2-copa",
+    "1-oro",
+    "1-copa",
+    "12-espada",
+    "12-basto",
+    "12-oro",
+    "12-copa",
+    "11-espada",
+    "11-basto",
+    "11-oro",
+    "11-copa",
+    "10-espada",
+    "10-basto",
+    "10-oro",
+    "10-copa",
+    "7-basto",
+    "7-copa",
+    "6-espada",
+    "6-basto",
+    "6-oro",
+    "6-copa",
+    "5-espada",
+    "5-basto",
+    "5-oro",
+    "5-copa",
+    "4-espada",
+    "4-basto",
+    "4-oro",
+    "4-copa"
+  ];
+
+  return orden.indexOf(clave);
+}
+
+function mezclarMazo(mazo) {
+  for (let i = mazo.length - 1; i > 0; i--) {
+    const j = crypto.randomInt(i + 1);
+    [mazo[i], mazo[j]] = [mazo[j], mazo[i]];
+  }
+
+  return mazo;
+}
+
+function repartirCartas(sala) {
+  const mazo = mezclarMazo(crearMazoTruco());
+
+  sala.jugadores.forEach((jugador, indice) => {
+    jugador.cartas = mazo.slice(indice * 3, indice * 3 + 3);
+    jugador.cartasJugadas = [];
+  });
+
+  sala.cartasJugadas = [];
+  sala.turno = 0;
+  sala.ronda = 1;
+  sala.bazas = [0, 0];
+  sala.mano = 0;
+  sala.estado = "Jugando";
+  sala.apuestaTruco = 1;
+  sala.cantoPendiente = null;
+}
+
+function puntosEnvido(cartas) {
+  const grupos = {};
+
+  cartas.forEach(carta => {
+    if (!grupos[carta.palo]) grupos[carta.palo] = [];
+    grupos[carta.palo].push(Math.min(carta.valor, 7));
+  });
+
+  let mejor = 0;
+
+  for (const valores of Object.values(grupos)) {
+    if (valores.length >= 2) {
+      valores.sort((a, b) => b - a);
+      mejor = Math.max(mejor, 20 + valores[0] + valores[1]);
+    } else {
+      mejor = Math.max(mejor, valores[0] || 0);
+    }
+  }
+
+  return mejor;
+}
+
+function equipoJugador(indice, cantidad) {
+  return cantidad === 2 ? indice : indice % 2;
+}
+
+// ======================================
 // CONEXIONES SOCKET.IO
 // ======================================
 
