@@ -241,6 +241,28 @@ const supabase = createClient(
 );
 
 window.supabaseLAMESA = supabase;
+ async function mostrarJugador() {
+  const { data: { user } } = await supabase.auth.getUser();
+  const zona = document.getElementById('lm-message');
+
+  if (!user) return;
+
+  const { data: perfil } = await supabase
+    .from('perfiles')
+    .select('nickname')
+    .eq('id', user.id)
+    .single();
+
+  if (perfil) {
+    zona.textContent = 'Bienvenido a LA MESA, ' + perfil.nickname;
+  }
+}
+
+mostrarJugador();
+
+supabase.auth.onAuthStateChange(() => {
+  setTimeout(mostrarJugador, 0);
+});
 
 const mensaje = document.getElementById('lm-message');
 
