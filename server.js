@@ -479,6 +479,18 @@ function iniciarPartidaTruco(sala) {
 // ======================================
 
 io.on("connection", socket => {
+  socket.on("jugarCarta", (datos, responder) => {
+  const sala = salas.get(datos?.codigo);
+
+  if (!sala) {
+    if (typeof responder === "function") responder({ error: "La sala no existe." });
+    return;
+  }
+
+  const resultado = jugarCartaTruco(sala, socket, datos?.indiceCarta);
+
+  if (typeof responder === "function") responder(resultado);
+});
   console.log("Jugador conectado:", socket.id);
 
   // SALAS PÚBLICAS: admite evento y callback
