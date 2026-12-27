@@ -216,5 +216,66 @@ function salirSala(){
  document.getElementById("miSala").classList.add("hidden");
 }
 </script>
+ 
+<section id="acceso-lamesa" style="max-width:420px;margin:30px auto;padding:22px;background:#123b2b;color:white;border:1px solid #c9a44c;border-radius:14px;font-family:Arial">
+  <h2 style="text-align:center;color:#e2bd62">LA MESA</h2>
+  <h3>Crear cuenta o ingresar</h3>
+
+  <input id="lm-nickname" placeholder="Su nickname" style="width:100%;padding:12px;margin:6px 0;box-sizing:border-box">
+  <input id="lm-email" type="email" placeholder="Correo electrónico" style="width:100%;padding:12px;margin:6px 0;box-sizing:border-box">
+  <input id="lm-password" type="password" placeholder="Contraseña" style="width:100%;padding:12px;margin:6px 0;box-sizing:border-box">
+
+  <button id="lm-register" style="width:100%;padding:12px;margin:6px 0;background:#c9a44c;color:#17251c;border:0;border-radius:7px">Crear cuenta</button>
+  <button id="lm-login" style="width:100%;padding:12px;margin:6px 0;background:#eee;color:#17251c;border:0;border-radius:7px">Iniciar sesión</button>
+  <button id="lm-logout" style="width:100%;padding:12px;margin:6px 0;background:#555;color:white;border:0;border-radius:7px">Cerrar sesión</button>
+
+  <p id="lm-message" style="font-size:14px"></p>
+</section>
+
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+const supabase = createClient(
+  'https://xogrfqiroyyuimklgqii.supabase.co',
+  'sb_publishable_m5pPL7eRAw0lGP1YhMfFFw_JL20I09z'
+);
+
+window.supabaseLAMESA = supabase;
+
+const mensaje = document.getElementById('lm-message');
+
+document.getElementById('lm-register').onclick = async () => {
+  const nickname = document.getElementById('lm-nickname').value.trim();
+  const email = document.getElementById('lm-email').value.trim();
+  const password = document.getElementById('lm-password').value;
+
+  if (!nickname || !email || !password) {
+    mensaje.textContent = 'Complete nickname, correo y contraseña.';
+    return;
+  }
+
+  const { error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: { data: { nickname } }
+  });
+
+  mensaje.textContent = error ? error.message : 'Registro realizado. Revise su correo si se solicita confirmación.';
+};
+
+document.getElementById('lm-login').onclick = async () => {
+  const email = document.getElementById('lm-email').value.trim();
+  const password = document.getElementById('lm-password').value;
+
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  mensaje.textContent = error ? error.message : 'Sesión iniciada correctamente.';
+};
+
+document.getElementById('lm-logout').onclick = async () => {
+  const { error } = await supabase.auth.signOut();
+  mensaje.textContent = error ? error.message : 'Sesión cerrada.';
+};
+</script>
+
 </body>
 </html>
